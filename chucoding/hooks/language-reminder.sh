@@ -1,6 +1,6 @@
 #!/bin/sh
 # UserPromptSubmit, PostToolUse 훅
-# 마지막 사용자 메시지 뒤로 도구 호출이 길게 이어지면 응답 언어 리마인더를 컨텍스트에 주입
+# 마지막 사용자 메시지 뒤로 도구 호출이 길게 이어지거나 영어 하네스 메시지가 들어오면 응답 언어 리마인더를 컨텍스트에 주입
 #
 # language 설정 적용 뒤에도 도구 호출 뒤 응답의 영어 비율이 남았고,
 # 사용자 메시지 뒤 도구 결과 수가 늘수록 높아졌음
@@ -12,14 +12,36 @@
 # 끼어든 메시지의 효과가 바로 다음 응답에서 관측됐고, 주기를 두면 그 사이 호출에서 다시 멀어지기 때문
 # 비용은 호출당 약 60토큰이라 도구 50회 연쇄에서도 약 3천 토큰. 효과를 재측정할 때 주기 조정 여부를 함께 판단
 #
+# 영어 하네스 메시지 턴 예외
+# Orca 오케스트레이션 알림은 영어 문장이 사용자 메시지로 들어오고, 그 턴은 도구를 1~2회만 써서 기준에 닿지 않음
+# 2026-11-26~29 HDIT-7029 오퍼레이터 세션에서 영어로 나간 답은 모두 이 알림 턴이었고, 도구 4회 이상 턴은 한국어였음
+# 그래서 알림 턴은 UserPromptSubmit 에서 리마인더를 바로 넣고, 횟수를 기준값으로 두어 첫 도구 호출부터 PostToolUse 리마인더를 붙임
+# 작업 중 끼어든 알림도 queued_command 로 UserPromptSubmit 을 거치고, prompt 에는 알림 원문만 들어옴
+# 화면의 "The user sent a new message while you were working:" 문장은 prompt 에 없으므로 판정 패턴에서 제외
+# (2026-11-29 transcript 실측: hdit-7209-owner-type 세션의 queued_command 직후 UserPromptSubmit 훅 실행 기록)
+#
 # 사용법
-#   sh language-reminder.sh reset   UserPromptSubmit 에서 세션별 도구 횟수를 0으로 되돌림
+#   sh language-reminder.sh reset   UserPromptSubmit 에서 세션별 도구 횟수를 0으로 되돌림, 하네스 메시지면 리마인더 출력
 #   sh language-reminder.sh         PostToolUse 에서 횟수를 올리고 기준 이상이면 리마인더 출력
 
 # 영어 비율이 뛰기 시작한 4~7개 구간에 맞춘 기준
 THRESHOLD=4
 
+# 영어 하네스 메시지 판정 패턴(grep -E, stdin JSON 원문에 적용)
+# prompt 값의 시작에 고정해 알림 문장을 인용한 한국어 프롬프트는 걸리지 않게 함
+# 실제 원문: You have 1 orchestration message. Run `orca orchestration check --terminal <handle>`.
+HARNESS_PROMPT_PATTERN='"prompt"[[:space:]]*:[[:space:]]*"You have [0-9]+ orchestration messages?\.'
+
+REMINDER_TEXT='응답 언어 리마인더: 도구 호출 사이의 진행 안내와 중간 보고, 최종 보고 모두 한국어로 쓴다. 코드, 경로, 식별자는 원문을 유지한다.'
+
 input=$(cat 2>/dev/null)
+
+# 하네스 메시지 리마인더는 상태 파일과 무관하게 출력해 session_id 가 없어도 첫 응답에 적용
+is_harness=0
+if [ "$1" = "reset" ] && printf '%s' "$input" | grep -Eq "$HARNESS_PROMPT_PATTERN"; then
+  is_harness=1
+  printf '{"hookSpecificOutput":{"hookEventName":"UserPromptSubmit","additionalContext":"%s"}}\n' "$REMINDER_TEXT"
+fi
 
 session_id=$(printf '%s' "$input" \
   | sed -n 's/.*"session_id"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' \
@@ -32,7 +54,11 @@ mkdir -p "$state_dir" 2>/dev/null || exit 0
 state="$state_dir/$session_id"
 
 if [ "$1" = "reset" ]; then
-  printf '0' > "$state" 2>/dev/null
+  if [ "$is_harness" -eq 1 ]; then
+    printf '%s' "$THRESHOLD" > "$state" 2>/dev/null
+  else
+    printf '0' > "$state" 2>/dev/null
+  fi
   exit 0
 fi
 
@@ -45,5 +71,5 @@ printf '%s' "$count" > "$state" 2>/dev/null
 
 [ "$count" -ge "$THRESHOLD" ] || exit 0
 
-printf '%s\n' '{"hookSpecificOutput":{"hookEventName":"PostToolUse","additionalContext":"응답 언어 리마인더: 도구 호출 사이의 진행 안내와 중간 보고, 최종 보고 모두 한국어로 쓴다. 코드, 경로, 식별자는 원문을 유지한다."}}'
+printf '{"hookSpecificOutput":{"hookEventName":"PostToolUse","additionalContext":"%s"}}\n' "$REMINDER_TEXT"
 exit 0
