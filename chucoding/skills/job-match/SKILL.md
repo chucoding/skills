@@ -48,7 +48,7 @@ description: 스프린트마다 쌓인 작업을 채용 공고와 대조해 이�
 
 ## 5. 저장
 
-- 위치는 `~/.claude/skills/chucoding/skills/job-match/docs/`다. 2026-10-30 분리 전의 채용 파일은 `sprint-retro/docs/`에 남아 있을 수 있다. 이전 조사 파일을 읽을 때는 두 곳을 다 본다(`references/job-market.md`의 `대조할 공고`).
+- 위치는 `~/.claude/skills/chucoding/skills/job-match/docs/`다. 예전 채용 파일은 `sprint-retro/docs/`에 남아 있을 수 있다. 이전 조사 파일을 읽을 때는 두 곳을 다 본다(`references/job-market.md`의 `대조할 공고`).
 - 파일명은 `chucoding:sprint-retro`의 회고 파일과 같은 앞부분을 쓴다. 예: `26_4_#2 2026-10-19~2026-10-30 채용조사.json`, `26_4_#2 2026-10-19~2026-10-30 채용매칭.md`
 - 그 폴더의 `.gitignore`는 모든 파일을 막는다. 공고 조사와 지원 판단은 개인 정보이고 이 저장소는 공개다. 파일을 쓴 뒤 `git status`로 미추적으로도 안 잡히는지 확인하고, 잡히면 커밋하지 말고 알린다.
 - 채용 조사 파일은 다음 스프린트 매칭의 재료다. 공고와 함께 이번 작업 키워드가 들어 있어 지우면 이전 공고와 이전 작업의 대조가 모두 끊긴다.
