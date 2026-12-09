@@ -9,7 +9,7 @@ Jira 티켓의 작업 맥락을 읽고 필요한 참고 화면을 Orca 탭으로
 
 탭 대상은 5종이다 — Jira(현재 티켓과 메인 티켓 2개), Notion, Figma, Swagger, 개발 페이지.
 
-이 스킬은 `homedot-cloud-devteam` 플러그인에서 옮겨 왔다. 본문에 접두 없이 적은 `ticket-start`는 `homedot-cloud-devteam:ticket-start`를 가리킨다.
+본문에 접두 없이 적은 `ticket-start`는 `homedot-cloud-devteam:ticket-start`를 가리킨다.
 
 ## 안전 경계
 
@@ -111,15 +111,15 @@ Jira 탭은 **현재 티켓**과 **메인 티켓** 두 개다. 현재 티켓은 
 |---|---|---|
 | 1 | 링크 유형 `Cloners`이고 상대 프로젝트가 `HC` | 기획 원본 |
 | 2 | 링크 유형 `Relates`이고 상대가 `HC`이며, 현재 티켓 설명에 `요청:`이나 `출처:` 바로 뒤에 그 키가 있음 | HC 댓글 요청으로 만든 예전 파생 티켓. HC 원본은 더 이상 만들지 않지만 남은 티켓의 맥락을 열기 위해 둔다 |
-| 3 | 링크 유형 `Relates`이고 링크 객체에 상대가 `outwardIssue`로 들어 있음 | 2026-11-05 전에 작업 중 따로 만든 파생 티켓. 그때 `chucoding:jira`는 파생 티켓 링크를 새 티켓 inward, 출발 티켓 outward로 걸었다. 지금은 원인 커밋 티켓 같은 참고 링크만 이 형태로 건다 |
-| 3 | 링크 유형 `Discovery - Connected`이고 링크 객체에 상대가 `inwardIssue`로 들어 있음(`is connected to <상대>`) | 작업 중 따로 만든 파생 티켓이나 PM 원장에서 나온 개발 티켓. `chucoding:jira`의 파생 티켓 링크가 2026-11-05부터 `연결됨`으로 바뀌어 출발 티켓이 `connects to` 쪽에 선다. 위 `Relates` 행은 그 전에 만든 파생 티켓과 지금의 참고 링크용이다 |
+| 3 | 링크 유형 `Relates`이고 링크 객체에 상대가 `outwardIssue`로 들어 있음 | 예전 규칙으로 만든 파생 티켓(새 티켓 inward, 출발 티켓 outward)이나 원인 커밋 티켓 같은 참고 링크. 지금은 참고 링크만 이 형태로 건다 |
+| 3 | 링크 유형 `Discovery - Connected`이고 링크 객체에 상대가 `inwardIssue`로 들어 있음(`is connected to <상대>`) | 작업 중 따로 만든 파생 티켓이나 PM 원장에서 나온 개발 티켓. `chucoding:jira`는 파생 티켓 링크를 `연결됨`으로 걸어 출발 티켓이 `connects to` 쪽에 선다. 위 `Relates` 행은 예전 규칙의 파생 티켓과 참고 링크용이다 |
 
 - 링크 방향(`clones`, `is cloned by`)은 1~2번에서 가리지 않는다. 3번만 방향을 본다.
 - 2번의 설명은 ADF라서 `text` 노드와 링크 URL(`marks`의 `href`)까지 이어 읽는다. `요청:`과 키가 다른 노드로 나뉘어 있어도 이어진 텍스트로 비교한다.
 - 키는 뒤에 숫자가 더 이어지지 않는 정확한 키로 비교한다. `HC-29`는 `HC-293`과 일치하지 않는다.
 - 3번은 링크 방향만으로 고른 **추정**이다. 사람이 손으로 건 Relates와 Discovery - Connected는 방향이 임의일 수 있다. §9 보고에 `추정`을 붙여 사용자가 탭을 보고 고칠 수 있게 한다.
 - 3번 후보에 `Discovery - Connected`와 `Relates`가 함께 있으면 `Discovery - Connected` 후보만 남긴다. `chucoding:jira`는 파생 링크를 `Discovery - Connected`로, 원인 커밋의 티켓 같은 참고 링크를 `Relates`로 걸기 때문이다. 이 제외는 아래 동률 규칙보다 먼저 적용한다.
-- `Relates` 3번은 2026-11-05 전의 파생 링크와 참고 링크를 방향만으로 구분하지 못한다. 그래서 어느 유형의 3번으로 열었든 §9 보고에 다른 3번 후보의 키를 전부 남긴다.
+- `Relates` 3번은 예전 규칙의 파생 링크와 참고 링크를 방향만으로 구분하지 못한다. 그래서 어느 유형의 3번으로 열었든 §9 보고에 다른 3번 후보의 키를 전부 남긴다.
 - 같은 순서에 후보가 여럿이면 현재 티켓 설명에 키가 적힌 후보를 고른다. 그래도 여럿이면 `issuelinks` 순서상 첫 후보를 연다. 나머지 키는 §9 보고에 남긴다. **되묻지 않는다** — `실행 계약`대로 이 스킬은 떼어서 돌아도 막히지 않아야 한다.
 - 1~3번이 모두 비었으면 현재 티켓 탭만 열고 메인 티켓은 `후보 없음`으로 보고한다. HDIT `QA_Bug`처럼 티켓 자신이 원본인 경우가 여기 든다. 근거로 살펴본 링크 유형과 건수를 적는다.
 - 부모(Epic)나 `Blocks` 같은 다른 링크 유형은 메인 티켓으로 쓰지 않는다.
@@ -209,8 +209,8 @@ Figma 후보는 **티켓의 직접 링크와 위키 매핑에서만** 고른다.
 | 스토리북 | host가 `localhost`이고 포트가 `6006` |
 
 - **그 밖의 `localhost` 탭은 후보가 아니다.** 작업시간 대시보드(`8787`) 같은 로컬 정적 서버 탭을 개발 페이지로 잡으면 §8-2의 이동이 사용자가 보던 화면을 덮는다.
-- **`redirect_uri` 쿼리를 디코드해 localhost origin을 꺼낸다.** 인증 리다이렉트가 걸린 탭은 host가 `auth.dev.cloud.homedot.co.kr`이라 host 매칭으로는 잡히지 않는다. 실측 사례: `https://auth.dev.cloud.homedot.co.kr/realms/a1/…?redirect_uri=http%3A%2F%2Flocalhost%3A3000%2Fauth%2Flogin%2Fcallback` — 디코드하면 `http://localhost:3000`이 나오고, 이게 앱 후보다.
-- **워크트리 스코프가 포트 소유를 보장하지는 않는다.** 위 auth 탭은 design-system 워크트리의 탭인데 `redirect_uri`가 hub-react 소유 포트(`3000`)를 가리켰다. 사람이 직접 만든 탭이므로 이동을 막지는 않되, **그 origin을 §9 보고에 남겨** 사용자가 알아볼 수 있게 한다.
+- **`redirect_uri` 쿼리를 디코드해 localhost origin을 꺼낸다.** 인증 리다이렉트가 걸린 탭은 host가 `auth.dev.cloud.homedot.co.kr`이라 host 매칭으로는 잡히지 않는다. 예: `https://auth.dev.cloud.homedot.co.kr/realms/a1/…?redirect_uri=http%3A%2F%2Flocalhost%3A3000%2Fauth%2Flogin%2Fcallback` — 디코드하면 `http://localhost:3000`이 나오고, 이게 앱 후보다.
+- **워크트리 스코프가 포트 소유를 보장하지는 않는다.** 다른 워크트리(예: design-system)의 auth 탭이 `redirect_uri`로 hub-react 소유 포트(`3000`)를 가리킬 수 있다. 사람이 직접 만든 탭이므로 이동을 막지는 않되, **그 origin을 §9 보고에 남겨** 사용자가 알아볼 수 있게 한다.
 - **후보가 한 대상에 여러 개면 이동시키지 않는다.** 이동은 파괴적이라(§8-2) 되돌릴 수 없다. 되묻지도 않는다 — `실행 계약`대로 떼어서 돌아도 막히지 않아야 한다. 그 대상은 `미개방`(생략 유형 `후보 복수`)으로 두고, 후보 탭들의 `browserPageId`와 쿼리를 뺀 URL을 §9 보고에 남겨 사용자가 고르게 한다.
 
 ```bash
@@ -416,11 +416,11 @@ rm -rf "$DIR"
 
 응답 파일은 §8-1과 같이 `mktemp -d` 아래에 두고 끝나면 지운다. 작업 저장소에 `goto.json`을 남기면 워크벤치가 워크트리를 더럽힌다 — 이 스킬의 쓰기는 탭 조작뿐이라는 계약(`안전 경계`)에 어긋난다.
 
-- **`goto`는 `tab create`보다 검증이 강하다.** 죽은 포트로 각각 호출한 실측 결과다. `tab create --url http://localhost:39998/`은 `ok: true`를 돌려줘 실패가 드러나지 않지만, `goto --page … --url http://localhost:39999/`는 `ok: false` / `browser_error` / `ERR_CONNECTION_REFUSED (-102)`를 돌려준다.
+- **`goto`는 `tab create`보다 검증이 강하다.** 죽은 포트로 호출하면 `tab create --url http://localhost:39998/`은 `ok: true`를 돌려줘 실패가 드러나지 않지만, `goto --page … --url http://localhost:39999/`는 `ok: false` / `browser_error` / `ERR_CONNECTION_REFUSED (-102)`를 돌려준다.
 - 따라서 **이 경로에서는 §8-1의 2단계 `tab list` 재대조가 필요 없다.** 호출 1회로 개방과 로드가 함께 확정된다. §8-1이 경고하는 `ok: true`가 로드를 보증하지 않는 문제가 `goto`에는 없다.
 - 없는 page id는 `ok: false` / `browser_tab_not_found`로 돌아온다. §4의 조회와 이동 사이에 사용자가 탭을 닫은 경우이므로, 다시 만들지 않고 미개방으로 보고한다.
-- **배경 탭을 이동해도 `active=false`가 유지돼 사용자 포커스를 빼앗지 않는다**(실측 확인). 소요는 0.36s로 `tab create`(0.25s)와 비슷하다.
-- **이동은 파괴적이다.** `goto`가 실패하면 그 탭이 에러 페이지로 덮여 사용자가 보던 화면이 날아간다(실측 확인). 그래서 이동 전 URL을 반드시 먼저 기록하고, 실패 시 §9 보고에 원래 URL을 함께 남긴다. 되돌릴 수 있는 사람은 사용자뿐이다.
+- **배경 탭을 이동해도 `active=false`가 유지돼 사용자 포커스를 빼앗지 않는다**. 소요는 0.36s로 `tab create`(0.25s)와 비슷하다.
+- **이동은 파괴적이다.** `goto`가 실패하면 그 탭이 에러 페이지로 덮여 사용자가 보던 화면이 날아간다. 그래서 이동 전 URL을 반드시 먼저 기록하고, 실패 시 §9 보고에 원래 URL을 함께 남긴다. 되돌릴 수 있는 사람은 사용자뿐이다.
 
 분할 배치는 사용자가 탭 메뉴의 Move Tab to Split으로 구성하고, 같은 워크스페이스에서 세션 복원으로 재사용한다. 공개 Orca CLI가 그룹 배치를 지원하기 전까지 내부 RPC를 직접 호출하거나 UI 자동화로 분할하지 않는다.
 
