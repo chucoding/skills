@@ -57,7 +57,7 @@ python3 ~/.claude/skills/chucoding/skills/sprint-retro/scripts/sprint_pack.py --
 | `PR.스프린트_티켓에_없는_PR` | 릴리스 PR(`develop => qa`)과 지난 스프린트 티켓의 PR 이 섞인다. 세어서 쓰지 말고 **한 건씩 보고** 티켓 밖 작업만 고른다 |
 | `부록_티켓별_실적` 상위 행 | 위와 같은 이유. 목록이 시간 내림차순이라 장기 열림 티켓이 **맨 위에 올 수 있다** |
 | `부하.평균_동시_진행` | 겹침 등분 설정(`results.json` 의 `overlap_split`)이 바뀌면 값이 달라진다. 지난 대시보드에서 본 숫자와 다를 수 있다 |
-| `results.json` 의 `analysis` | 모델이 쓴 산문이고 **갱신되지 않고 이월된다.** 실측 2026-09-13: 활성 스프린트 결과에 8월 중순 문장이 그대로 남아 있었다. 회고에 인용하지 않는다 |
+| `results.json` 의 `analysis` | 모델이 쓴 산문이고 **갱신되지 않고 이월된다.** 회고에 인용하지 않는다 |
 
 ## 함정 — 언제 재는가에 따라 숫자가 바뀐다 ★
 
@@ -82,7 +82,7 @@ python3 ~/.claude/skills/chucoding/skills/sprint-retro/scripts/sprint_pack.py --
 
 ## 함정 — 저장소 이름
 
-설정(`~/.config/homedot-worktime/config.env` 의 `WORKTIME_GITHUB_REPO`)에 옛 저장소 이름이 남아 있다. 옛 이름으로 `gh pr list` 를 부르면 **에러 없이 빈 목록**이 돌아와 `그 기간에 머지가 없었다` 로 보인다. 실측 2026-09-13:
+설정(`~/.config/homedot-worktime/config.env` 의 `WORKTIME_GITHUB_REPO`)에 옛 저장소 이름이 남아 있다. 옛 이름으로 `gh pr list` 를 부르면 **에러 없이 빈 목록**이 돌아와 `그 기간에 머지가 없었다` 로 보인다. 옛 이름과 현재 이름은 아래와 같다.
 
 ```
 rabyss/homedot-hub-react  → dev-rsquare/hd-cloud-client
