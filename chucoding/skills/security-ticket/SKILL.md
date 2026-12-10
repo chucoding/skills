@@ -67,7 +67,7 @@ git -C /Users/hyeonseoksuh/homedot/<저장소> show origin/main:<파일 경로>
 
 ```bash
 source ~/.config/homedot-worktime/config.env
-curl -s -u "$JIRA_EMAIL:$JIRA_API_TOKEN" -H 'Content-Type: application/json' \
+printf 'user = "%s:%s"\n' "$JIRA_EMAIL" "$JIRA_API_TOKEN" | curl -s -K - -H 'Content-Type: application/json' \
   -X POST https://rsquare.atlassian.net/rest/api/3/search/jql \
   -d '{"jql":"project = HDIT AND (summary ~ \"보안\" OR summary ~ \"Node.js\" OR summary ~ \"Next.js\") AND statusCategory != Done ORDER BY created DESC","fields":["summary","status","issuetype","parent"],"maxResults":50}'
 ```

@@ -262,7 +262,7 @@ Orca가 Jira 티켓으로 만든 워크스페이스 브랜치는 `feature/hdit-4
 
 Jira 티켓으로 착수하면 메인 세션이 그 티켓을 진행 상태로 옮기고 착수 기록을 남긴다. 착수는 워크스페이스를 티켓에서 만들었거나 티켓 키와 함께 착수, 구현, 수정 요청을 받은 경우다. `chucoding:orca-jira-workbench`와 함께 도는 착수든 `chucoding:agents-md-loop`처럼 다른 스킬 안의 착수든 이 절을 따른다.
 
-- 팀 플러그인의 `homedot-cloud-devteam:ticket-start`는 부르지 않는다. 그 플러그인은 자주 바뀌므로 내부 함수나 스크립트에 기대지 않고 아래 REST를 직접 부른다.
+- 팀 플러그인의 `homedot-cloud-devteam:ticket-start`는 부르지 않는다. 그 플러그인은 자주 바뀌므로 내부 함수나 스크립트에 기대지 않고 아래 REST를 직접 부른다. 그 플러그인의 작업시간 대시보드도 쓰지 않으므로 착수 전환과 `BE 이관`에서 대시보드를 갱신하지 않는다.
 - 조회만 요청받았으면 하지 않는다. 티켓 키나 URL만 받아 무엇을 할지 분명하지 않으면 착수할지 먼저 묻는다.
 - 인증은 `~/.config/homedot-worktime/config.env`의 `JIRA_EMAIL`과 `JIRA_API_TOKEN`, 사이트는 `https://rsquare.atlassian.net`이다. 이 파일 접근이 권한 분류기에 거부되면 다른 경로로 토큰을 읽으려 하지 않는다. 코드 작업은 이어 가고, 착수 전환을 하지 못했다는 사실을 보고하며 이 세션에 권한을 허용할지 사용자가 직접 옮길지 묻는다.
 - 다른 `개발중` 티켓은 조회하지 않고 언급하지도 묻지도 않는다. 여러 티켓을 나란히 여는 병렬 작업이 기본이다.
@@ -279,7 +279,7 @@ Jira 티켓으로 착수하면 메인 세션이 그 티켓을 진행 상태로 �
    건너뜀이면 4단계와 6단계 없이 5단계와 7단계만 한다. 옮기지 않고 알리는 상태이거나 사용자가 재작업이 아니라고 하면 여기서 멈춘다.
 
 4. **옮긴다.** `GET /rest/api/3/issue/<키>/transitions`에서 도착 상태(`to.name`)가 목표 상태인 전환을 골라 `POST /rest/api/3/issue/<키>/transitions`에 `{"transition":{"id":"<id>"}}`로 보낸다. `QA_Bug`는 `open`에서 `개발 시작`, `REOPEN`에서 `재개발`이다. 그런 전환이 없으면 다른 전환으로 돌아가지 않고 알린다. 응답 204를 받은 시각을 전환 시각으로 적어 둔다.
-5. **스프린트를 배정한다.** `QA_Bug`는 QA팀 보드 스프린트에 두므로 건너뛴다. 1단계의 `customfield_10020`에 `state`가 `active`인 항목이 없으면(비었거나 지난 스프린트만 있음) `POST /rest/api/3/search/jql`로 `project = HDIT AND sprint in openSprints()`를 `fields: ["customfield_10020"]`와 함께 조회해 응답 티켓들의 `state`가 `active`인 스프린트 id를 모으고, `POST /rest/agile/1.0/sprint/<id>/issue`에 `{"issues":["<키>"]}`로 옮긴다. 이슈 편집 화면에 스프린트 필드가 없어 `PUT /rest/api/3/issue/<키>`로는 넣지 않는다. 활성 스프린트가 여럿이거나 티켓이 다음(`future`) 스프린트에 들어 있으면 옮기지 않고 묻는다. 이미 `active` 항목이 있으면 그대로 둔다.
+5. **스프린트를 배정한다.** `QA_Bug`는 QA팀 보드 스프린트에 두므로 건너뛴다. 1단계의 `customfield_10020`에 `state`가 `active`인 항목이 없으면(비었거나 지난 스프린트만 있음) `POST /rest/api/3/search/jql`로 `project = HDIT AND sprint in openSprints()`를 `fields: ["customfield_10020"]`와 함께 조회해 응답 티켓들의 `state`가 `active`인 스프린트 id를 모으고, `POST /rest/agile/1.0/sprint/<id>/issue`에 `{"issues":["<키>"]}`로 옮긴다. 이슈 편집 화면에 스프린트 필드가 없어 `PUT /rest/api/3/issue/<키>`로는 넣지 않는다. 활성 스프린트가 여럿이거나 티켓이 다음(`future`) 스프린트에 들어 있으면 옮기지 않고 묻는다. 모은 id가 0개면 옮기지 않고 활성 스프린트를 찾지 못했다고 보고한다. 이미 `active` 항목이 있으면 그대로 둔다.
 6. **착수 기록을 넣는다.** 4단계에서 실제로 옮겼을 때만 한다. 넣기 직전에 두 필드를 다시 읽어 빈 칸만 `PUT /rest/api/3/issue/<키>` 한 번으로 채운다. 값이 있으면 덮지 않는다. `QA_Bug`도 같은 필드가 있다.
    - Actual start `customfield_10008`: 전환 시각, 형식 `2026-12-09T14:34:00.000+0900`
    - 시작 날짜 `customfield_10015`: 전환 시각의 날짜, 형식 `2026-12-09`. 타임라인은 Actual start가 아니라 이 필드를 읽는다.
@@ -495,7 +495,7 @@ PR을 만들 때 `chucoding:screen-evidence`로 GIF나 이미지 증빙을 남�
 - 대상은 이 절의 원장(스토리)뿐이다. `QA_Bug` 원본은 `resolve` 전환으로 끝나므로 대상이 아니다.
 - 6단계에서 원장 댓글을 미루면(완료가 아닌 후속 티켓이 남음) 옮기지 않는다. 7단계로 다시 판정하거나 사용자가 원장 댓글을 직접 요청한 경우도 같은 판정을 따른다.
 - 완료 템플릿 댓글이든, 6단계의 1문장 후속 대댓글이나 보강이든, 5단계에서 이미 단 완료 댓글이 있어 새로 달지 않든 상태 전환은 같다. 확정 티켓이 모두 완료인지로만 정한다.
-- 이 전환은 개발완료 처리의 일부라 따로 승인받지 않는다. 대신 `게시 전 전문 출력`에 `원장 상태: <현재 상태> → 개발완료`를, 옮기지 않으면 현재 상태와 이유를 함께 적는다.
+- 아래 표에서 `옮긴다`인 전환은 개발완료 처리의 일부라 따로 승인받지 않는다. `묻고 옮긴다`인 경우만 묻는다. 원장 댓글의 게시 승인 질문과 같은 차례에 묻되 게시와 전환을 따로 답할 수 있는 별도 질문으로 둔다. 어느 경우든 `게시 전 전문 출력`에 `원장 상태: <현재 상태> → 개발완료`를, 옮기지 않으면 현재 상태와 이유를 함께 적는다.
 - 판정 직전에 `GET /rest/api/3/issue/<원장키>?fields=status`로 상태를 다시 읽고 아래 표로 정한다. 표에 없는 상태는 옮기지 않고 알린다.
 
   | 현재 상태 | 처리 |
@@ -506,7 +506,7 @@ PR을 만들 때 `chucoding:screen-evidence`로 GIF나 이미지 증빙을 남�
   | `검토중`, `기획중`, `기획확인필요`, `보류`, `취소`, `Duplicated` | 옮기지 않고 알린다 |
 
 - 전환은 `GET /rest/api/3/issue/<원장키>/transitions`에서 도착 상태(`to.name`)가 `개발완료`인 것을 골라 `POST`로 보낸다. 그런 전환이 없으면 다른 전환으로 돌아가지 않고 알린다.
-- 순서는 원장 댓글 게시 직후다. 사용자가 댓글을 게시하지 않기로 했으면 그 결정 직후에 옮긴다.
+- 순서는 원장 댓글 게시 직후다. 사용자가 댓글을 게시하지 않기로 했으면 그 결정 직후에 옮긴다. `묻고 옮긴다` 상태는 전환을 승인받았을 때만 옮기고, 거절하거나 답이 없으면 옮기지 않고 현재 상태를 알린다.
 - 원장의 담당자, 스프린트, 다른 필드는 바꾸지 않는다.
 - 실패하면 재시도하지 않고 응답 상태와 오류 메시지를 보고한다. 게시한 댓글은 그대로 둔다.
 - 옮긴 뒤 원장을 `fields=status,issuelinks`로 다시 읽어 `개발완료`인지 확인한다. 4단계에서 뺀 티켓의 상태가 전환 전과 달라졌으면 키와 전후 상태를 보고에 적는다.
@@ -649,7 +649,7 @@ SP는 지난 스프린트에서 내가 실제로 쓴 시간을 근거로 직접 
 
    ```bash
    source ~/.config/homedot-worktime/config.env   # JIRA_EMAIL, JIRA_API_TOKEN
-   curl -s -u "$JIRA_EMAIL:$JIRA_API_TOKEN" -H 'Content-Type: application/json' \
+   printf 'user = "%s:%s"\n' "$JIRA_EMAIL" "$JIRA_API_TOKEN" | curl -s -K - -H 'Content-Type: application/json' \
      -X POST https://rsquare.atlassian.net/rest/api/3/search/jql \
      -d '{"jql":"project = HDIT AND assignee = currentUser() AND sprint in closedSprints() AND timespent > 0 AND updated >= -90d ORDER BY updated DESC","fields":["summary","timespent","issuetype"],"maxResults":100}'
    ```
@@ -666,35 +666,42 @@ SP는 지난 스프린트에서 내가 실제로 쓴 시간을 근거로 직접 
 
    근거에는 참고한 티켓 키와 그 업무 로그 시간, 단계별 시간과 합계를 남긴다. 예: `참고 HDIT-3582(2.4h), HDIT-3792(1.0h). 구현 2h + E2E 0.5h + 리뷰 대응 0.5h = 3h → 0.43 SP`
 
-   ```bash
-   (
-   set -a; . ~/.config/homedot-worktime/config.env; set +a
-   B=https://rsquare.atlassian.net/rest/api/3; KEY='<티켓키>'; D='<스크래치패드>'
-   curl -sS --fail-with-body -u "$JIRA_EMAIL:$JIRA_API_TOKEN" "$B/myself" > "$D/me.json" || exit 1
-   curl -sS --fail-with-body -u "$JIRA_EMAIL:$JIRA_API_TOKEN" \
-     "$B/issue/$KEY?fields=assignee,customfield_10028,timetracking,description" > "$D/sp-$KEY.json" || exit 1
-   python3 - "$D/me.json" "$D/sp-$KEY.json" '<SP>' '<근거>' > "$D/sp-$KEY-put.json" <<'PY' || exit 1
-   import json, sys
-   me = json.load(open(sys.argv[1]))["accountId"]
-   f = json.load(open(sys.argv[2]))["fields"]
-   sp, note = float(sys.argv[3]), sys.argv[4]
-   if (f.get("assignee") or {}).get("accountId") != me:
-       sys.exit("담당자가 내가 아님")
-   if f.get("customfield_10028") is not None:
-       sys.exit("SP가 이미 있음: %s" % f["customfield_10028"])
-   fields = {"customfield_10028": sp}
-   if not (f.get("timetracking") or {}).get("originalEstimateSeconds"):
-       fields["timetracking"] = {"originalEstimate": f"{round(sp * 8, 2)}h"}
-   doc = f.get("description") or {"type": "doc", "version": 1, "content": []}
-   doc["content"] = list(doc.get("content") or []) + [
-       {"type": "paragraph", "content": [{"type": "text", "text": note}]}]
-   fields["description"] = doc
-   print(json.dumps({"fields": fields}, ensure_ascii=False))
-   PY
-   curl -sS -u "$JIRA_EMAIL:$JIRA_API_TOKEN" -X PUT -H 'Content-Type: application/json' \
-     --data @"$D/sp-$KEY-put.json" -w '%{http_code}\n' "$B/issue/$KEY"
-   )
-   ```
+   근거 문구는 참고 티켓 제목처럼 외부에서 온 글자를 담을 수 있으므로 셸 인자로 넘기지 않는다. Write 도구로 `<스크래치패드>/sp-note-<티켓키>.txt`에 쓰고 아래 스크립트가 파일로 읽는다. 키는 `^[A-Z][A-Z0-9]+-[0-9]+$`, SP는 숫자일 때만 넣는다. 스크립트는 들여쓰기 없이 그대로 실행한다. heredoc 종료 줄(`PY`)과 파이썬 본문이 들여쓰기되면 실행되지 않는다.
+
+```bash
+(
+set -a; . ~/.config/homedot-worktime/config.env; set +a
+B=https://rsquare.atlassian.net/rest/api/3; KEY='<티켓키>'; SP='<SP>'; D='<스크래치패드>'
+[[ "$KEY" =~ ^[A-Z][A-Z0-9]+-[0-9]+$ ]] || { echo "키 형식 아님: $KEY"; exit 1; }
+[[ "$SP" =~ ^[0-9]+(\.[0-9]+)?$ ]] || { echo "SP가 숫자 아님: $SP"; exit 1; }
+# 자격 증명은 셸 내장 printf로 stdin 설정에 넣어 curl 인자(argv)에 남기지 않음
+jc() { printf 'user = "%s:%s"\n' "$JIRA_EMAIL" "$JIRA_API_TOKEN" | curl -sS -K - "$@"; }
+jc --fail-with-body "$B/myself" > "$D/me.json" || exit 1
+jc --fail-with-body "$B/issue/$KEY?fields=assignee,customfield_10028,timetracking,description" > "$D/sp-$KEY.json" || exit 1
+python3 - "$D/me.json" "$D/sp-$KEY.json" "$SP" "$D/sp-note-$KEY.txt" > "$D/sp-$KEY-put.json" <<'PY' || exit 1
+import json, sys
+me = json.load(open(sys.argv[1]))["accountId"]
+f = json.load(open(sys.argv[2]))["fields"]
+sp, note = float(sys.argv[3]), open(sys.argv[4], encoding="utf-8").read().strip()
+if not note:
+    sys.exit("근거 문구가 비어 있음")
+if (f.get("assignee") or {}).get("accountId") != me:
+    sys.exit("담당자가 내가 아님")
+if f.get("customfield_10028") is not None:
+    sys.exit("SP가 이미 있음: %s" % f["customfield_10028"])
+fields = {"customfield_10028": sp}
+if not (f.get("timetracking") or {}).get("originalEstimateSeconds"):
+    fields["timetracking"] = {"originalEstimate": f"{round(sp * 8, 2)}h"}
+doc = f.get("description") or {"type": "doc", "version": 1, "content": []}
+doc["content"] = list(doc.get("content") or []) + [
+    {"type": "paragraph", "content": [{"type": "text", "text": note}]}]
+fields["description"] = doc
+print(json.dumps({"fields": fields}, ensure_ascii=False))
+PY
+jc -X PUT -H 'Content-Type: application/json' --data @"$D/sp-$KEY-put.json" -w '%{http_code}\n' "$B/issue/$KEY"
+rm -f "$D/sp-note-$KEY.txt"
+)
+```
 
    응답이 204가 아니면 재시도하지 않는다. 204면 세 필드를 다시 조회해 넣은 값과 같은지 확인한다.
 
