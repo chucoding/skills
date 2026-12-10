@@ -3,12 +3,11 @@
 
     python3 sprint_pack.py --list                     # 보드의 닫힌 스프린트 목록
     python3 sprint_pack.py --sprint 26_3_#4           # 그 스프린트 재수집 → 팩 생성
-    python3 sprint_pack.py --current                  # 폴러가 만든 results.json 을 그대로 씀
     python3 sprint_pack.py --sprint 26_3_#4 --out /tmp/pack
 
-읽기 전용이다. Jira 에 쓰지 않고 폴러의 상태 폴더도 건드리지 않는다 —
-재수집 결과는 `--out` 폴더(기본 ./retro-pack)에만 쓴다. `refresh.py` 는 부르지 않는다
-(그쪽은 담당자·상태 동기화와 실적 기입을 한다).
+읽기 전용이다. Jira 에 쓰지 않는다. 재수집 결과와 collect.py 가 남기는 캐시(`WORKTIME_STATE_DIR`)는
+`--out` 폴더(기본 ./retro-pack) 아래에만 쓴다. `--list` 의 캐시는 끝나면 지우는 임시 폴더에 둔다.
+`refresh.py` 는 부르지 않는다(그쪽은 담당자·상태 동기화와 실적 기입을 한다).
 
 sprint-worktime-report 플러그인의 `collect.py`·`compute.py` 를 그대로 재사용한다.
 collect.collect() 는 대시보드의 **이번 스프린트**만 보므로, 아래 세 지점만 갈아끼워 지난 스프린트를 태운다
@@ -31,8 +30,10 @@ import argparse
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
+import tempfile
 from datetime import datetime, timedelta, timezone
 
 
@@ -363,17 +364,27 @@ def summarize(res, prs, pr_errors):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--sprint", help="대상 스프린트 이름 (예: 26_3_#4)")
-    ap.add_argument("--current", action="store_true", help="폴러의 results.json 을 그대로 사용")
     ap.add_argument("--list", action="store_true", help="보드 스프린트 목록만 출력")
     ap.add_argument("--out", default="retro-pack", help="산출 폴더 (기본 ./retro-pack)")
     args = ap.parse_args()
 
     load_config()
+    # collect.py 가 보드 컬럼과 PR 캐시를 이 폴더에 씀. 설정 파일의 값(폴러 상태 폴더)을 쓰지 않도록 덮어씀
+    cache = tempfile.mkdtemp(prefix="sprint-pack-") if args.list else os.path.join(os.path.abspath(args.out), "cache")
+    os.environ["WORKTIME_STATE_DIR"] = cache
+    try:
+        run(args)
+    finally:
+        if args.list:
+            shutil.rmtree(cache, ignore_errors=True)
+
+
+def run(args):
+    """설정과 캐시 경로를 정한 뒤의 본 실행"""
     sys.path.insert(0, plugin_scripts_dir())
     import collect                                                # noqa: E402
 
-    if args.list or not args.current:
-        require_plugin_api(collect)
+    require_plugin_api(collect)
 
     if args.list:
         all_sprints = sprints(collect)
@@ -386,45 +397,35 @@ def main():
     os.makedirs(args.out, exist_ok=True)
     results_path = os.path.join(args.out, "results.json")
 
-    if args.current:
-        # 설정 파일의 값에 `~` 가 그대로 들어 있다 — 셸이 아니라 파이썬이 읽으므로 직접 편다.
-        state = os.path.expanduser(os.environ.get("WORKTIME_STATE_DIR")
-                                   or "~/.config/homedot-worktime/state")
-        src = os.path.join(state, "results.json")
-        if not os.path.exists(src):
-            sys.exit(f"폴러 결과가 없습니다: {src}")
-        res = json.load(open(src, encoding="utf-8"))
-        print(f"폴러 결과 사용: {src} (스프린트 {res.get('sprint', {}).get('name')})")
-    else:
-        if not args.sprint:
-            sys.exit("--sprint 또는 --current 중 하나가 필요합니다. 목록은 --list.")
-        sprint, following, seen = patch_for_sprint(collect, args.sprint)
-        print(f"재수집: {sprint['name']} (id {sprint['id']}, {_kst_date(sprint.get('startDate'))} ~ "
-              f"{last_day(collect, sprint, following)}), 다음 회차: "
-              + (f"{following['name']} (id {following['id']})" if following else "없음"))
-        data = collect.collect()
-        got = data.get("sprint") or {}
-        if (got.get("name") != sprint["name"]
-                or got.get("jira_start") != collect._iso(sprint["startDate"])):
-            sys.exit(f"수집 결과의 스프린트가 대상과 다릅니다: {got.get('name')} "
-                     f"({got.get('jira_start')}) — 대상 {sprint['name']}(id {sprint['id']}). "
-                     "플러그인 구조가 바뀌어 current_sprint 패치가 빗나갔습니다.")
-        if not seen["a"]:
-            sys.exit("collect.py 가 대상 스프린트 질의(경로 A)를 보내지 않았습니다 — "
-                     "플러그인 구조가 바뀌었습니다. patch_for_sprint() 의 search 패치를 다시 정하세요.")
-        if not data.get("issues"):
-            # 같은 이름의 빈 쌍둥이 스프린트가 실재한다: 26_3_#3 은 2077·2078 두 개이고 티켓은 한쪽에만 있다.
-            sys.exit(f"스프린트 {sprint['name']}(id {sprint['id']})에 "
-                     f"{os.environ.get('WORKTIME_ASSIGNEE_NAME', '담당자')}의 티켓이 "
-                     f"없습니다. --list 로 같은 이름의 다른 id 를 확인하세요.")
-        inp = os.path.join(args.out, "input.json")
-        json.dump(data, open(inp, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
-        compute = os.path.join(plugin_scripts_dir(), "compute.py")
-        p = subprocess.run([sys.executable, compute, inp, results_path],
-                           capture_output=True, text=True)
-        if p.returncode != 0:
-            sys.exit(f"compute.py 실패:\n{p.stderr}")
-        res = json.load(open(results_path, encoding="utf-8"))
+    if not args.sprint:
+        sys.exit("--sprint 가 필요합니다. 목록은 --list.")
+    sprint, following, seen = patch_for_sprint(collect, args.sprint)
+    print(f"재수집: {sprint['name']} (id {sprint['id']}, {_kst_date(sprint.get('startDate'))} ~ "
+          f"{last_day(collect, sprint, following)}), 다음 회차: "
+          + (f"{following['name']} (id {following['id']})" if following else "없음"))
+    data = collect.collect()
+    got = data.get("sprint") or {}
+    if (got.get("name") != sprint["name"]
+            or got.get("jira_start") != collect._iso(sprint["startDate"])):
+        sys.exit(f"수집 결과의 스프린트가 대상과 다릅니다: {got.get('name')} "
+                 f"({got.get('jira_start')}) — 대상 {sprint['name']}(id {sprint['id']}). "
+                 "플러그인 구조가 바뀌어 current_sprint 패치가 빗나갔습니다.")
+    if not seen["a"]:
+        sys.exit("collect.py 가 대상 스프린트 질의(경로 A)를 보내지 않았습니다 — "
+                 "플러그인 구조가 바뀌었습니다. patch_for_sprint() 의 search 패치를 다시 정하세요.")
+    if not data.get("issues"):
+        # 같은 이름의 빈 쌍둥이 스프린트가 실재한다: 26_3_#3 은 2077·2078 두 개이고 티켓은 한쪽에만 있다.
+        sys.exit(f"스프린트 {sprint['name']}(id {sprint['id']})에 "
+                 f"{os.environ.get('WORKTIME_ASSIGNEE_NAME', '담당자')}의 티켓이 "
+                 f"없습니다. --list 로 같은 이름의 다른 id 를 확인하세요.")
+    inp = os.path.join(args.out, "input.json")
+    json.dump(data, open(inp, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    compute = os.path.join(plugin_scripts_dir(), "compute.py")
+    p = subprocess.run([sys.executable, compute, inp, results_path],
+                       capture_output=True, text=True)
+    if p.returncode != 0:
+        sys.exit(f"compute.py 실패:\n{p.stderr}")
+    res = json.load(open(results_path, encoding="utf-8"))
 
     json.dump(res, open(results_path, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 

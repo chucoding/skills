@@ -8,10 +8,11 @@
 python3 ~/.claude/skills/chucoding/skills/sprint-retro/scripts/sprint_pack.py --list                    # 스프린트 목록 (id 포함)
 python3 ~/.claude/skills/chucoding/skills/sprint-retro/scripts/sprint_pack.py --sprint "26_3_#4" --out ./pack
 python3 ~/.claude/skills/chucoding/skills/sprint-retro/scripts/sprint_pack.py --sprint 2080 --out ./pack  # 이름이 겹칠 때 id 로
-python3 ~/.claude/skills/chucoding/skills/sprint-retro/scripts/sprint_pack.py --current --out ./pack    # 대시보드의 이번 스프린트. 백로그와 QA reopen 티켓이 섞이므로 회고에는 쓰지 않는다
 ```
 
-`--sprint` 는 Jira 에서 다시 수집한다. 폴러의 `results.json` 은 **이번 스프린트 하나만** 담고 있어 지난 스프린트 회고에는 못 쓴다. 스크립트가 `collect.py` 의 세 지점만 갈아끼워 같은 계산기(`compute.py`)를 태우므로, 대시보드와 같은 규칙으로 계산된 값이 나온다.
+`--sprint` 는 Jira 에서 다시 수집한다. 스크립트가 팀 플러그인의 `collect.py` 세 지점만 갈아끼워 같은 계산기(`compute.py`)를 태우므로, 팀 플러그인 대시보드와 같은 규칙으로 계산된 값이 나온다.
+
+두 파일은 꺼 둔 팀 플러그인의 설치 캐시(`~/.claude/plugins/cache/homedot-cloud-plugin/homedot-cloud-devteam/<버전>/skills/sprint-worktime-report/scripts`)에서 읽는다. 플러그인을 꺼도 캐시는 남아 돌지만, 플러그인을 제거하거나 캐시를 지우면 스크립트가 `플러그인을 찾지 못했습니다` 로 끝난다. 그때는 그 폴더를 `WORKTIME_SCRIPTS_DIR` 로 지정한다.
 
 - `current_sprint()` 는 대상 스프린트를 돌려준다. 티켓 질의와 스프린트 메타가 이 값으로 정해진다.
 - `next_sprint()` 는 대상 바로 다음 회차를 상태와 무관하게 돌려준다. 원본은 예정(future) 스프린트만 보므로, 다음 회차가 이미 시작했으면 경계 규칙(다음 회차가 끝 날짜에 시작하면 그 전날까지)이 빠져 경계일이 두 스프린트에 겹친다.
@@ -26,6 +27,7 @@ python3 ~/.claude/skills/chucoding/skills/sprint-retro/scripts/sprint_pack.py --
 | `pack/input.json` | 수집 원본 (티켓 + 상태 이력 + 워크로그) |
 | `pack/results.json` | `compute.py` 계산 결과 — 대시보드가 읽는 것과 같은 형식 |
 | `pack/retro-pack.json` | 회고용 요약. 아래 표의 값들이 여기 있다 |
+| `pack/cache/` | `collect.py` 가 남기는 보드 컬럼과 PR 캐시. 회고에는 쓰지 않는다 |
 
 ## 값 대응표
 
@@ -53,7 +55,7 @@ python3 ~/.claude/skills/chucoding/skills/sprint-retro/scripts/sprint_pack.py --
 |---------|-----|
 | `기록_구멍.장기_열림_의심` 에 걸린 티켓의 `실적h` | `개발중` 에 하루 넘게 방치된 체류가 통째로 작업시간이 됐다. 5일 방치면 38시간으로 잡힌다. 작업 기록의 `실적` 칸에 넣기 전에 실제 소요를 사람에게 확인한다 |
 | `기록_구멍.작업시간_0` 티켓 | 상태를 안 거쳤을 뿐 작업은 있었을 수 있다. **4절의 재료지 2절의 재료가 아니다** |
-| `출처` 가 `worklog` 인 행 | 상태 이력 대신 **Jira 업무 로그**를 표시값으로 쓴 행이다. `compute.py` 의 조건이 `기획 티켓이거나 로그가 1초라도 있으면`(`use_logged`)이라 **로그가 붙은 티켓은 전부 여기 해당한다.** 폴러가 실적을 자동 기입하므로 대부분의 완료 티켓이 결국 `worklog` 가 된다 — 실측 26_3_#5: 46건 중 44건. 그러니 이 비율이 높은 것 자체는 이상 신호가 아니고, **`사람이 손으로 적었다`거나 `상태 측정이 실패했다`는 뜻도 아니다.** 회고 4절에 그렇게 쓰지 마라 |
+| `출처` 가 `worklog` 인 행 | 상태 이력 대신 **Jira 업무 로그**를 표시값으로 쓴 행이다. `compute.py` 의 조건이 `기획 티켓이거나 로그가 1초라도 있으면`(`use_logged`)이라 **로그가 붙은 티켓은 전부 여기 해당한다.** 팀 플러그인 폴러가 돌던 동안 완료된 티켓은 실적이 자동 기입되어 대부분 `worklog` 다 — 실측 26_3_#5: 46건 중 44건. 폴러를 내린 뒤 완료된 티켓은 사람이 로그를 적지 않으면 `changelog` 로 남는다. 그러니 이 비율이 높은 것 자체는 이상 신호가 아니고, **`사람이 손으로 적었다`거나 `상태 측정이 실패했다`는 뜻도 아니다.** 회고 4절에 그렇게 쓰지 마라 |
 | `PR.스프린트_티켓에_없는_PR` | 릴리스 PR(`develop => qa`)과 지난 스프린트 티켓의 PR 이 섞인다. 세어서 쓰지 말고 **한 건씩 보고** 티켓 밖 작업만 고른다 |
 | `부록_티켓별_실적` 상위 행 | 위와 같은 이유. 목록이 시간 내림차순이라 장기 열림 티켓이 **맨 위에 올 수 있다** |
 | `부하.평균_동시_진행` | 겹침 등분 설정(`results.json` 의 `overlap_split`)이 바뀌면 값이 달라진다. 지난 대시보드에서 본 숫자와 다를 수 있다 |
@@ -61,7 +63,7 @@ python3 ~/.claude/skills/chucoding/skills/sprint-retro/scripts/sprint_pack.py --
 
 ## 함정 — 언제 재는가에 따라 숫자가 바뀐다 ★
 
-같은 스프린트라도 **스냅샷을 뜬 시점**에 따라 티켓별 작업시간이 통째로 달라진다. `compute.py` 가 로그가 1초라도 있으면 로그를 쓰고(`use_logged`), 없으면 상태 체류로 계산하기 때문이다. 폴러가 실적을 나중에 기입하므로 **기준이 체류에서 로그로 넘어가는 시점**이 존재한다.
+같은 스프린트라도 **스냅샷을 뜬 시점**에 따라 티켓별 작업시간이 통째로 달라진다. `compute.py` 가 로그가 1초라도 있으면 로그를 쓰고(`use_logged`), 없으면 상태 체류로 계산하기 때문이다. 업무 로그가 나중에 기입되면 **기준이 체류에서 로그로 넘어가는 시점**이 생긴다. 폴러가 돌던 스프린트는 대부분 이렇게 넘어갔고, 폴러를 내린 뒤에는 사람이 로그를 적을 때만 넘어간다.
 
 실측 — 26_3_#4 를 두 시점에 잰 결과다.
 
@@ -78,7 +80,7 @@ python3 ~/.claude/skills/chucoding/skills/sprint-retro/scripts/sprint_pack.py --
 - **실가동·가동률·캐파·티켓 수는 기준과 무관하다.** 스프린트 간 비교에 안전한 값이다.
 - **티켓별 실적과 평균 동시 진행은 기준에 묶인다.** 지난 회고의 숫자와 나란히 놓기 전에 그 회고가 어느 시점 스냅샷을 썼는지 확인한다. 다르면 비교하지 말고 기준이 다르다는 사실을 각주로 남긴다.
 - 지난 회고의 스냅샷은 `docs/` 에 있으면 그것을 열어 `work_source` 분포를 세어 확인한다.
-- **체류 기반 값을 SP 산정 근거로 쓰지 마라.** `chucoding:jira` 의 `SP 산정` 이 업무 로그를 정본으로 못 박은 이유가 이것이다.
+- **팩의 체류 기반 값을 SP 산정 근거로 쓰지 마라.** `chucoding:jira` 의 `SP 산정` 은 업무 로그를 먼저 쓰고, 없을 때만 `work_hours.py` 로 진행 구간을 근무시간으로 따로 잰다. 팩의 `compute.py` 값과는 리뷰 구간과 겹침 처리 기준이 달라 섞으면 출처가 둘로 갈린다.
 
 ## 함정 — 저장소 이름
 

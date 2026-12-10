@@ -9,7 +9,7 @@ description: 스프린트 회고 문서를 쓴다. 닫힌 스프린트의 Jira �
 
 지난 스프린트의 **실적 지표**(완료 티켓·완료 SP·PR·실가동)는 스크립트로 뽑아 직전 스프린트와 나란히 놓고, **핵심 성과**(바뀐 크기를 숫자로 보이는 작업)와 **작업 기록**(무엇을 무엇으로 바꿨는지)은 PR 본문·티켓·커밋에서 근거를 찾아 쓴다. 최종 산출물은 `references/template.md` 구조를 따르는 마크다운 한 편이다.
 
-이 문서는 **연말 실적 기입, 연봉협상, 이력서에 쓸 개인 기록**이다. 팀에 공유하려고 쓰지 않는다. 그래서 숫자로 보일 수 있는 성과를 앞에 두고, 스프린트에 한 일은 빠짐없이 뒤에 남긴다. SP 산정 자료도 아니다. 새 티켓의 SP는 `chucoding:jira`의 `SP 산정`이 Jira 업무 로그로 직접 산정한다.
+이 문서는 **연말 실적 기입, 연봉협상, 이력서에 쓸 개인 기록**이다. 팀에 공유하려고 쓰지 않는다. 그래서 숫자로 보일 수 있는 성과를 앞에 두고, 스프린트에 한 일은 빠짐없이 뒤에 남긴다. SP 산정 자료도 아니다. 새 티켓의 SP는 `chucoding:jira`의 `SP 산정`이 업무 로그나 changelog 근무시간 실적(`work_hours.py`)으로 직접 산정한다.
 
 핵심 원칙 하나: **숫자는 팩에서만, 서술은 근거 자료에서만 가져온다.** 둘 다 없으면 쓰지 않고 `근거 부족`으로 남긴다. 연봉협상과 이력서에 이 기록을 옮겨 쓰므로 숫자 하나라도 지어내면 협상 자리에서 근거를 대지 못한다.
 
@@ -17,7 +17,7 @@ description: 스프린트 회고 문서를 쓴다. 닫힌 스프린트의 Jira �
 
 - `refresh.py`를 부르지 않는다. 그쪽은 담당자·상태를 동기화하고 실적을 기입한다. 회고는 **끝난 스프린트를 관찰**하는 작업이라 Jira를 만질 이유가 없다.
 - Jira 티켓을 만들거나 상태를 바꾸지 않는다.
-- 데이터 팩은 `--out` 폴더에만 쓴다. 폴러의 `~/.config/homedot-worktime/state`는 건드리지 않는다.
+- 데이터 팩과 `collect.py`의 캐시(`--out` 아래 `cache/`)는 `--out` 폴더에만 쓴다. `config.env`의 `WORKTIME_STATE_DIR`은 스크립트가 덮어써 쓰지 않는다.
 
 ## 1. 대상 스프린트 확정
 
@@ -27,7 +27,7 @@ python3 ~/.claude/skills/chucoding/skills/sprint-retro/scripts/sprint_pack.py --
 
 - 사용자가 이름이나 기간을 지정했으면 그 값을 쓴다.
 - 지정이 없으면 **가장 최근에 닫힌 스프린트**를 기본값으로 제시하고 AskUserQuestion으로 확인한다. 같은 이름의 스프린트가 둘일 수 있으므로(예: `26_3_#3` → id 2077·2078) 기간까지 보여 주고 고르게 한 뒤, 겹치면 이름 대신 **id로** 넘긴다.
-- 진행 중인 스프린트를 회고하려는 것이면 그렇게 확인받는다. 그때도 2단계에서 `--list`의 **id로** `--sprint <id>`를 쓴다. `--current`는 쓰지 않는다. 폴러의 `results.json`을 그대로 가져와 백로그 전부와 QA reopen 경로 티켓까지 섞이기 때문이다.
+- 진행 중인 스프린트를 회고하려는 것이면 그렇게 확인받는다. 그때도 2단계에서 `--list`의 **id로** `--sprint <id>`를 쓴다.
 - 스프린트가 확정되면 `Skill` 도구로 `chucoding:job-match`를 호출한다. 채용 공고 조사는 팩에 의존하지 않고 둘 다 몇 분씩 걸리므로 2단계와 병렬로 시작한다. job-match는 확정한 스프린트와 2단계 팩을 그대로 받아 쓰고, 결과 파일도 자기 `docs/`에 따로 저장한다.
 
 ## 2. 데이터 팩 생성
@@ -35,7 +35,7 @@ python3 ~/.claude/skills/chucoding/skills/sprint-retro/scripts/sprint_pack.py --
 ```bash
 cd <스크래치패드>
 python3 ~/.claude/skills/chucoding/skills/sprint-retro/scripts/sprint_pack.py --sprint "26_3_#4" --out ./pack
-# 진행 중인 스프린트도 id로 재수집한다 (--current 는 백로그가 섞인다, 1단계 참고)
+# 진행 중인 스프린트도 id로 재수집한다
 python3 ~/.claude/skills/chucoding/skills/sprint-retro/scripts/sprint_pack.py --sprint 2245 --out ./pack
 ```
 
@@ -77,7 +77,7 @@ python3 ~/.claude/skills/chucoding/skills/sprint-retro/scripts/sprint_pack.py --
 - `chucoding:job-match`의 결과(이력서 기술 순위, 지원 추천 기업)는 회고 본문에 쓰지 않는다. 회고는 한 일의 기록이고 지원 판단은 별개라, 결과는 job-match의 채용매칭 파일과 채팅 보고에만 둔다.
 - 회고의 이력서 문장을 실제 지원서에 옮기거나 다듬을 때는 `chucoding:resume`을 따른다.
 - 부록의 티켓별 실적 표를 반드시 남긴다. 연말에 기록과 숫자를 대조하는 자리다.
-- **이 표를 SP 산정의 근거로 쓰라고 쓰지 마라.** SP 산정의 정본은 Jira 업무 로그이고 산정 절차는 `chucoding:jira` 의 `SP 산정` 을 따른다. 회고는 파생 사본이라 여기서 다시 근거를 대면 출처가 둘로 갈린다.
+- **이 표를 SP 산정의 근거로 쓰라고 쓰지 마라.** SP 산정의 실적은 `chucoding:jira` 의 `SP 산정` 이 정한 방식(업무 로그 우선, 없으면 `work_hours.py` 의 changelog 근무시간)으로 따로 재고, 산정 절차도 그 절을 따른다. 회고는 파생 사본이라 여기서 다시 근거를 대면 출처가 둘로 갈린다.
 
 ## 6. 저장
 
