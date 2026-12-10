@@ -103,8 +103,8 @@ printf 'user = "%s:%s"\n' "$JIRA_EMAIL" "$JIRA_API_TOKEN" | curl -s -K - -H 'Con
 | SP | `0` (생성 직후 `PUT`) | `chucoding:jira`의 `SP 산정` |
 | 상위 | 없음 | 에픽이 있을 때만 `parent`에 에픽 키 |
 
-- 에픽 SP는 `0`으로 넣는다. 하위 티켓이 SP를 가지므로 에픽에 값을 넣으면 이중 계상된다. 비워 두면 `homedot-cloud-devteam` 폴러가 `SP IS EMPTY`인 티켓으로 보고 추정값을 넣는다. `0`은 묶음 티켓의 팀 관례이고, 폴러와 `chucoding` Stop 훅(`sp-estimate-guard`)이 모두 건너뛴다.
-- 에픽 SP는 `chucoding:jira`의 `SP 산정` 5단계가 아니라 `PUT /rest/api/3/issue/<에픽 키>`에 `{"fields":{"customfield_10028":0}}`로 넣는다. 그 단계는 산정 근거 문단과 원래 추정 시간을 함께 넣는데 에픽에는 산정이 없다. 생성 payload에는 넣을 수 없으므로 생성 응답을 받은 직후 다른 단계보다 먼저 넣는다. 넣기 직전에 다시 조회해 값이 이미 있으면 덮지 않는다. 폴러가 먼저 넣은 추정값(설명 끝에 `SP 추정`으로 시작하는 문단이 붙음)이면 그 값과 함께 `0`으로 바꿀지 되묻는다.
+- 에픽 SP는 `0`으로 넣는다. 하위 티켓이 SP를 가지므로 에픽에 값을 넣으면 이중 계상된다. `0`은 묶음 티켓의 팀 관례이고, 비워 두면 `chucoding` Stop 훅(`sp-estimate-guard`)이 SP 누락으로 보고 턴 종료를 막는다.
+- 에픽 SP는 `chucoding:jira`의 `SP 산정` 5단계가 아니라 `PUT /rest/api/3/issue/<에픽 키>`에 `{"fields":{"customfield_10028":0}}`로 넣는다. 그 단계는 산정 근거 문단과 원래 추정 시간을 함께 넣는데 에픽에는 산정이 없다. 생성 payload에는 넣을 수 없으므로 생성 응답을 받은 직후 다른 단계보다 먼저 넣는다. 넣기 직전에 다시 조회해 값이 이미 있으면 덮지 않는다.
 - 에픽 생성 화면(`GET /rest/api/3/issue/createmeta/HDIT/issuetypes/10000`)에는 스프린트, SP, `QA수행` 필드가 없다. 그래서 생성 payload에 넣지 않는다. `chucoding:jira`의 `QA수행`을 항상 넣으라는 규칙은 `작업_개발` 화면 기준이라 에픽에는 해당하지 않는다.
 - 하위 티켓의 `parent` 에픽은 `chucoding:jira` `QA수행 판정`의 상위 티켓(`연결됨`으로 걸린 출발 티켓)이 아니다. 그래서 하위 티켓은 상위 티켓이 없는 단일 티켓으로 보고 그 규칙대로 `개발`을 넣으며, 에픽의 값을 따르거나 되묻지 않는다.
 - 생성 뒤 표의 항목을 다시 조회해 확인하는 것은 `chucoding:jira`와 같다.
