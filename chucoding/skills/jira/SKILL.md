@@ -667,7 +667,7 @@ SP는 지난 스프린트에서 내가 실제로 쓴 시간을 근거로 직접 
    /usr/bin/python3 ~/.claude/skills/chucoding/skills/jira/scripts/work_hours.py HDIT-3582 HDIT-3792
    ```
 
-   출력은 티켓마다 실적 시간, 출처(`worklog`, `changelog`, `unmeasured`), 두 값이다. `unmeasured`인 티켓은 다른 티켓으로 바꾼다.
+   출력은 티켓마다 실적 시간, 출처(`worklog`, `changelog`, `unmeasured`, `error`), 두 값이다. `unmeasured`인 티켓은 다른 티켓으로 바꾸고, `error`면 그 사유를 보고 조회 권한이나 키를 확인한다. 계산 규칙을 바꾸면 같은 폴더의 `work_hours.test.py`를 함께 고치고 돌린다.
 3. **예상 시간을 정한다.** 닮은 티켓의 실적 시간을 기준으로, 대상 티켓과 범위가 다른 만큼 더하거나 뺀다. 단계별(예: 구현, 경계 처리, E2E, 리뷰 대응)로 나눠 합산한다.
 4. **다시 조회한다.** 넣기 직전에 `GET /rest/api/3/issue/<키>?fields=assignee,customfield_10028,timetracking,description`로 다시 읽는다. SP 칸(`customfield_10028`)에 이미 값이 있으면 덮지 않고 그 값을 보고한다. 생성 직후 비어 있던 칸을 사용자가 먼저 채울 수 있다. SP는 계획값이라 한 번 들어가면 덮지 않는다. 담당자가 내가(`GET /rest/api/3/myself`의 accountId) 아니면 넣지 않는다.
 5. **기입한다.** 4단계 응답으로 만든 payload를 `PUT /rest/api/3/issue/<키>` 한 번으로 보낸다. 넣는 것은 세 가지다.

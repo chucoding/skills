@@ -16,10 +16,12 @@
 import argparse
 import base64
 import datetime as dt
+import http.client
 import json
 import os
 import re
 import sys
+import urllib.error
 import urllib.parse
 import urllib.request
 from zoneinfo import ZoneInfo
@@ -90,17 +92,26 @@ class Jira:
                 m = LEAVE_RE.search(i["fields"].get("summary") or "")
                 if not m:
                     continue
-                created = parse_time(i["fields"]["created"]).date()
-                month, day = int(m.group(1)), int(m.group(2))
-                year = created.year + (1 if month < created.month - 6 else 0)
-                try:
-                    d = dt.date(year, month, day)
-                except ValueError:
+                d = leave_date(int(m.group(1)), int(m.group(2)), parse_time(i["fields"]["created"]).date())
+                if d is None:
                     continue
                 days[d] = min(days.get(d, 8.0), LEAVE_CAP[m.group(3)])
             token = page.get("nextPageToken")
             if not token:
                 return days
+
+
+def leave_date(month, day, created):
+    """제목의 월, 일을 날짜로. 기본은 생성 연도이고 연초에 소급 등록한 지난 연말과 연말에 미리 등록한 내년 연초만 연도를 옮김"""
+    year = created.year
+    if created.month <= 3 and month >= 10:
+        year -= 1
+    elif created.month >= 10 and month <= 3:
+        year += 1
+    try:
+        return dt.date(year, month, day)
+    except ValueError:
+        return None
 
 
 def parse_time(s):
@@ -170,6 +181,22 @@ def measure(jira, key, holidays, leave, now):
             "hours": round(logged_h if logged_h > 0 else changelog_h, 2), "source": source}
 
 
+# 네트워크와 응답 해석 오류 (URLError, 타임아웃, 연결 끊김은 OSError 계열)
+NET_ERRORS = (OSError, http.client.HTTPException, ValueError, KeyError)
+
+
+def measure_all(jira, keys, holidays, leave, now):
+    """키마다 실적을 재되, 한 티켓의 404나 권한 오류로 나머지 결과를 잃지 않게 그 키만 오류 행으로 남김"""
+    rows = []
+    for k in keys:
+        try:
+            rows.append(measure(jira, urllib.parse.quote(k), holidays, leave, now))
+        except NET_ERRORS as e:
+            rows.append({"key": k, "summary": None, "status": None, "worklog_h": None, "changelog_h": None,
+                         "hours": None, "source": "error", "error": str(e) or type(e).__name__})
+    return rows
+
+
 def main():
     ap = argparse.ArgumentParser(description="티켓별 실적 시간 (업무 로그 우선, 없으면 changelog 근무시간)")
     ap.add_argument("keys", nargs="+")
@@ -178,16 +205,24 @@ def main():
     bad = [k for k in args.keys if not KEY_RE.match(k)]
     if bad:
         sys.exit("키 형식 아님: " + ", ".join(bad))
-    env = read_env(CONFIG)
-    holidays = {dt.date.fromisoformat(x.strip()) for x in (env.get("WORKTIME_HOLIDAYS") or "").split(",") if x.strip()}
-    jira = Jira(env)
-    leave = jira.leave_days()
-    now = dt.datetime.now(KST)
-    rows = [measure(jira, urllib.parse.quote(k), holidays, leave, now) for k in args.keys]
+    try:
+        env = read_env(CONFIG)
+        jira = Jira(env)
+        holidays = {dt.date.fromisoformat(x.strip()) for x in (env.get("WORKTIME_HOLIDAYS") or "").split(",") if x.strip()}
+    except (OSError, KeyError, ValueError) as e:
+        sys.exit(f"설정 오류 ({CONFIG}): {e!r}")
+    try:
+        leave = jira.leave_days()
+    except NET_ERRORS as e:
+        sys.exit(f"Jira 조회 실패 (연차 티켓): {e}")
+    rows = measure_all(jira, args.keys, holidays, leave, dt.datetime.now(KST))
     if args.json:
         print(json.dumps(rows, ensure_ascii=False, indent=1))
         return
     for r in rows:
+        if r["source"] == "error":
+            print(f"{r['key']}\t-\terror\t{r['error']}")
+            continue
         print(f"{r['key']}\t{r['hours']}h\t{r['source']}\t(로그 {r['worklog_h']}h, changelog {r['changelog_h']}h)\t{r['summary']}")
 
 
