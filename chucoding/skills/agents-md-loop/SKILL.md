@@ -98,7 +98,7 @@ python3 $S/period.py --prev-ticket <직전 보강 티켓 키> --csv "$W/measurem
 
 **승인과 확인**: 생성 전에 제목, 필드(QA수행 값과 출처 포함), 연결 대상, 설명 전문을 `chucoding:jira`의 `수정 전 초안 검토`대로 보이고 승인받는다. 스킬 호출을 생성 요청으로 보지만 초안 승인은 건너뛰지 않는다. 생성 뒤에는 `chucoding:jira`대로 필드와 링크를 다시 조회한다.
 
-티켓을 만들었으면(또는 찾았으면) `homedot-cloud-devteam:ticket-start`로 `개발중`으로 옮긴 뒤 2단계로 간다.
+티켓을 만들었으면(또는 찾았으면) `chucoding:jira`의 `착수 전환`으로 `개발중`으로 옮긴 뒤 2단계로 간다.
 
 ## 2. 수집과 집계
 
