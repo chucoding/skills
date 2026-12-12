@@ -1,13 +1,13 @@
 ---
 name: handoff
-description: 지금 작업 중인 저장소와 다른 저장소에 속하는 작업을 새 Orca 워크스페이스로 넘기고 결과를 기다리지 않는 절차. Orca `orca-cli` 스킬의 `Full Handoffs` 위에 얹는 개인 규칙으로, 대상 저장소 판별 표, 이번 대화 맥락을 세션 fork 대신 브리핑 파일로 넘기는 규칙과 브리핑 형식(기준 시점, 바꾼 이유와 버린 대안, 시도했다가 깨진 것, 받는 세션이 먼저 할 일), 착수 전 전문 승인, 첫 지시가 들어갔는지 화면을 한 번 읽는 전달 확인, 보고를 포함한다. 위키 문서, today-i-learned, 스킬, 전역 AGENTS.md, 커리어 위키를 쓰거나 고쳐달라는 요청이 들어왔을 때, 또는 사용자가 "핸드오프", "넘겨줘", "다른 워크스페이스에서 해줘"라고 할 때 사용한다. 결과를 기다리거나 감독해야 하는 작업에는 쓰지 않는다.
+description: 지금 작업 중인 저장소와 다른 저장소에 속하는 작업을 새 Orca 워크스페이스로 넘기고 결과를 기다리지 않는 절차. Orca `orca-cli` 스킬의 `Full Handoffs` 위에 얹는 개인 규칙으로, 대상 저장소 판별 표, 이번 대화 맥락을 세션 fork 대신 브리핑 파일로 넘기는 규칙과 브리핑 형식(기준 시점, 바꾼 이유와 버린 대안, 시도했다가 깨진 것, 받는 세션이 먼저 할 일), 착수 전 전문 승인, 첫 지시가 들어갔는지 화면을 한 번 읽는 전달 확인, 보고를 포함한다. 위키 문서, today-i-learned, 스킬, 전역 AGENTS.md, 커리어 위키(sprint-retro, job-match, career-wiki, resume 스킬이 자기 절차 안에서 쓰는 것은 제외)를 쓰거나 고쳐달라는 요청이 들어왔을 때, 또는 사용자가 "핸드오프", "넘겨줘", "다른 워크스페이스에서 해줘"라고 할 때 사용한다. 결과를 기다리거나 감독해야 하는 작업에는 쓰지 않는다.
 ---
 
 # 다른 저장소로 핸드오프
 
 지금 열려 있는 워크스페이스와 다른 저장소에 속하는 작업을 새 워크스페이스로 넘기고, 넘긴 뒤에는 감시하지 않는다. 소유권 이전이지 감독이 아니다.
 
-Orca 명령 자체(착수 명령, `result.launch`의 결과 필드, 응답을 잃었을 때의 `--retry-launch`, 쓰지 않는 orchestration 명령)는 `orca skills get orca-cli`로 읽는 `Full Handoffs` 절을 따른다. Orca 버전에 맞춰 바뀌므로 이 스킬에 옮겨 적지 않는다. 이 스킬은 그 위에 얹는 개인 규칙(저장소 표, 브리핑 파일, 승인, 전달 확인)만 둔다.
+Orca 명령 자체는 `orca skills get orca-cli`로 읽는 안내를 따른다. 착수 명령, `result.launch`의 결과 필드, 응답을 잃었을 때의 `--retry-launch`, 핸드오프에서 쓰지 않는 `task-create`, `dispatch`, `check --wait`는 `Full Handoffs` 절이, 이미 떠 있는 에이전트에 보내는 `orchestration send`는 `Messaging agents` 절이 정본이다. Orca 버전에 맞춰 바뀌므로 이 스킬에 옮겨 적지 않는다. 이 스킬은 그 위에 얹는 개인 규칙(저장소 표, 브리핑 파일, 승인, 전달 확인)만 둔다.
 
 ## 1. 이 스킬을 쓰는 경우
 
@@ -31,9 +31,10 @@ Orca 명령 자체(착수 명령, `result.launch`의 결과 필드, 응답을 �
 | today-i-learned, TIL, 학습 기록 | `id:1c6e1311-4b74-4e18-a756-c02700999bcc` | 공부봇 | `/Users/hyeonseoksuh/chucoding/today-i-learned` |
 | 스킬 생성이나 수정, 플러그인 훅 | `id:21a598b8-a367-4b33-9f2b-db5951ba8e7b` | skills | `/Users/hyeonseoksuh/chucoding/skills` |
 | 전역 AGENTS.md 수정 | `id:fa350229-dad6-4de3-8974-4829886eda79` | AGENTS.md | `/Users/hyeonseoksuh/chucoding/a548473d5c3a2a954e1a633adfcd636b` |
-| 커리어 위키(성과, 지원 기록, 채용매칭, 템플릿, `profile.md`) | `id:94f45290-f3ea-401d-9532-34fbe133d929` | career-wiki | `/Users/hyeonseoksuh/chucoding/career-wiki` |
+| 커리어 위키(성과, 지원 기록, 채용매칭, 템플릿, `profile.md`) | `id:94f45290-f3ea-401d-9532-34fbe133d929` | career-wiki | `$CAREER_WIKI_DIR` |
 
 - 표에 없는 요청은 추측하지 말고 어느 저장소로 보낼지 되묻는다.
+- 커리어 위키는 공개 저장소에 경로를 적지 않으므로 경로 칸이 환경변수 `CAREER_WIKI_DIR`다. 비어 있으면 사용자에게 묻는다. `chucoding:sprint-retro`, `chucoding:job-match`, `chucoding:career-wiki`, `chucoding:resume`이 자기 절차 안에서 커리어 위키에 쓰는 것은 그 스킬이 정한 대로 하고 핸드오프하지 않는다. 이 행은 다른 저장소 세션에서 그 절차 밖의 커리어 위키 작업(템플릿 수정, `profile.md` 구조 변경 등)을 요청받았을 때 쓴다. 이 행의 경로는 `$CAREER_WIKI_DIR`을 확장한 값으로 쓴다. 아래 id 대조와 `기준 시점`의 `git -C`에도 확장한 값을 쓰고, 셸에 변수가 없으면 사용자에게 묻는다.
 - 선택자는 `name:<displayName>`이 아니라 `id:<repoId>`를 쓴다. displayName은 Orca에서 바꿀 수 있는 표시 이름이라 폴더 이름과 다를 수 있고, 바뀌면 `repo_not_found`로 깨진다. 예: today-i-learned는 `공부봇`으로 등록되어 있어 `name:today-i-learned`가 실패한다.
 - 표의 id와 경로는 macOS 작업 머신의 Orca에 등록된 값이다. repo id는 각 머신의 Orca에 등록할 때 정해지는 값이라 다른 머신에서는 맞지 않을 수 있다.
 - id가 맞지 않거나 저장소를 다시 등록했다면 `orca repo list --json`에서 표의 경로와 `path`가 같은 항목을 찾아 그 `id`를 쓴다. 다른 머신이라 경로가 다르면 `path`의 마지막 폴더 이름이 표 경로의 마지막 폴더 이름과 같은 항목을 찾는다.
@@ -95,7 +96,7 @@ orca worktree create --repo id:<repoId> --name <작업이름> --no-parent --agen
   ## 하지 말 것
   ```
 
-- `기준 시점`은 브리핑을 쓸 때 `git -C <대상 경로> fetch origin` 뒤 `git -C <대상 경로> rev-parse --short origin/<기본 브랜치>`로 읽는다. 받는 세션은 착수하자마자 그 SHA부터 지금 `origin/<기본 브랜치>`까지 바뀐 것을 확인한 뒤 브리핑의 사실을 쓰게 `먼저 할 일`에 적는다. 넘긴 뒤 다른 세션이 같은 저장소에 머지하면 브리핑의 배경이 낡기 때문이다. fetch가 실패하면 로컬 값을 적고 `fetch 실패`라고 덧붙인다.
+- `기준 시점`은 브리핑을 쓸 때 `git -C <대상 경로> fetch origin` 뒤 `git -C <대상 경로> rev-parse --short origin/<기본 브랜치>`로 읽는다. 기본 브랜치는 `git -C <대상 경로> symbolic-ref --short refs/remotes/origin/HEAD`로 읽고(`origin/main`처럼 나오면 그대로 쓴다), 실패하면 `origin/main`, `origin/master` 중 있는 것을 쓴다. 받는 세션은 착수하자마자 그 SHA부터 지금 `origin/<기본 브랜치>`까지 바뀐 것을 확인한 뒤 브리핑의 사실을 쓰게 `먼저 할 일`에 적는다. 넘긴 뒤 다른 세션이 같은 저장소에 머지하면 브리핑의 배경이 낡기 때문이다. fetch가 실패하면 로컬 값을 적고 `fetch 실패`라고 덧붙인다.
 - `먼저 할 일`은 받는 세션이 브리핑을 읽은 뒤 가장 먼저 할 행동 한두 줄이다. 위 기준 시점 확인과 첫 작업 단계를 적는다. 여러 할 일 중 순서 의존이 있으면(사용자에게 먼저 물어야 다음이 정해지는 경우 등) 그 순서도 여기에 적는다.
 - `판단 근거` 절은 이번 대화에서 정한 결정이 있으면 빼지 않는다. 바꾼 이유, 검토했다가 버린 대안과 버린 이유, 이상해 보여도 일부러 남긴 동작을 적는다. 새 세션은 이전 대화를 읽지 못하므로, 리뷰 봇이 그 결정을 결함으로 지적했을 때 `it-plugin:counter-review`가 오탐으로 반박할 근거는 이 절에만 남는다. 결정 없이 요청만 넘기는 작업이면 `없음`이라고 적는다.
 - `시도했다가 깨진 것`은 이번 대화에서 실제로 돌려 보고 실패한 명령, 방법, 가설과 실패 이유다. 검토만 하고 고르지 않은 `버린 대안`과 다르다. 받는 세션이 같은 막다른 길로 다시 들어가지 않게 하려는 것이다. 없으면 `없음`이라고 적는다.
@@ -110,14 +111,19 @@ orca worktree create --repo id:<repoId> --name <작업이름> --no-parent --agen
 
 `worktree create` 직후 `--prompt`가 새 세션의 첫 입력으로 제출됐는지 화면을 한 번 읽어 확인한다. `prompt.outcome`의 `handed-to-terminal`은 터미널에 넘겼다는 뜻일 뿐 claude가 받아 제출했다는 증거가 아니다. claude 실행 인자 끝에 가변 인자 플래그(`--add-dir <경로>`처럼 `=` 없이 값을 받는 형태)가 붙어 있으면 뒤에 붙은 프롬프트까지 그 값으로 먹고, 새 세션은 경고 없이 빈 화면으로 뜬다.
 
-handle은 `result.launch.outcome.handle`이다(구 호스트는 `result.agentTerminalHandle`). `result.launch.outcome.kind`가 `terminal`이 아니거나 handle이 없으면 화면을 읽지 않고 확인 불가로 보고한다. chat으로 열렸으면 `prompt.outcome`을 그대로 보고한다.
+handle은 `result.launch.outcome.handle`이다(구 호스트는 `result.agentTerminalHandle`). 화면을 읽기 전에 아래로 갈라 본다.
+
+- `result.launch.outcome.kind`가 `structured`(chat)면 화면을 읽지 않는다. chat은 이 실행 인자 문제가 없으므로 `prompt.outcome` 원문을 결과로 보고한다.
+- `kind`가 `terminal`이고 `result.launch.outcome.handle`이 있으면 그 handle로 아래처럼 화면을 읽는다.
+- `result.launch`가 없는 구 호스트는 `result.agentTerminalHandle`이 있으면 그 값을 handle로 terminal 경로를 따른다.
+- 그 밖의 경우(`kind`가 `terminal`인데 handle이 없음, 구 호스트인데 `agentTerminalHandle`도 없음)는 화면을 읽지 않고 확인 불가로 보고한다. 보고에는 화면 상태 대신 읽지 못한 이유를 적는다.
 
 ```bash
 orca terminal wait --terminal <handle> --for tui-idle --timeout-ms 15000 --json
 orca terminal read --terminal <handle> --screen --json
 ```
 
-- `wait`는 TUI가 그려질 때까지만 기다린다. 정상 전달이면 새 세션이 첫 턴을 도느라 idle이 늦게 오므로, 타임아웃으로 끝나도 결과를 보지 않고 항상 `read`로 넘어간다.
+- `wait`는 TUI가 그려질 때까지만 기다린다. 15초는 TUI가 몇 초 안에 그려지는 것에 여유를 둔 값이다. 정상 전달이면 새 세션이 첫 턴을 도느라 idle이 늦게 오고 Orca는 `wait` 타임아웃을 오류로 끝내므로, `wait`의 종료 코드와 결과는 판정에 쓰지 않고 항상 `read`로 넘어간다.
 - 판정은 `read`의 `result.terminal.tail`로 한다.
 
   | 화면 | 판정 |
@@ -126,17 +132,25 @@ orca terminal read --terminal <handle> --screen --json
   | 그 밖의 모든 경우(그런 줄이 없음, 파일명이 입력란 안에만 있음, 입력란이 아직 없음, `read` 실패) | 확인 불가 |
 
 - `❯`가 있는지만 보지 않는다. 미전달 화면에도 입력란에 `❯ Try "..."` 안내문이 있다. 기본 `read`가 아니라 `--screen`으로 읽는다.
-- 확인 불가여도 다시 보내지 않는다. 지시가 이미 들어가 화면 밖으로 밀렸거나 입력란에 남은 경우에 다시 보내면 같은 지시가 두 번 들어간다. 보고에 확인 불가와 그 화면 상태를 적고, 사용자가 새 워크스페이스를 직접 열어 보게 한다. 사용자가 다시 보내라고 하면 `orca-cli`의 `orchestration send`로 같은 문자열을 한 번 보낸다.
+- 확인 불가여도 다시 보내지 않는다. 지시가 이미 들어가 화면 밖으로 밀렸거나 입력란에 남은 경우에 다시 보내면 같은 지시가 두 번 들어간다. 보고에 확인 불가와 그 화면 상태를 적고, 사용자가 새 워크스페이스를 직접 열어 보게 한다. 사용자가 다시 보내라고 하면 같은 문자열을 아래 `보정 지시 보내기` 명령으로 한 번 보낸다.
 - 화면은 한 번만 읽는다. 판정 뒤에는 그 터미널을 다시 읽지 않는다.
 
 ## 6. 보고와 종료
 
-- 만든 워크트리 id, 터미널 handle, 브리핑 파일 경로를 보고에 적는다.
+- 만든 워크트리 id, 에이전트 handle(`result.launch.outcome.handle`, chat이면 그 값을 그대로), 브리핑 파일 경로를 보고에 적는다.
 - 실제로 보낸 내용이 `4. 확인 받기`에서 승인한 전문과 같다는 것을 보고에 남긴다. 브리핑 파일 경로와 보낸 `--prompt` 문자열을 적는다.
-- `전달 확인` 결과를 `정상`이나 `확인 불가`로 적는다. `확인 불가`면 본 화면 상태와, 사용자가 새 워크스페이스를 직접 열어 봐야 한다는 것을 함께 적는다.
+- `전달 확인` 결과를 `정상`, `확인 불가`, chat이면 `prompt.outcome` 원문 중 하나로 적는다. `확인 불가`면 본 화면 상태(화면을 읽지 못했으면 그 이유)와, 사용자가 새 워크스페이스를 직접 열어 봐야 한다는 것을 함께 적는다.
 - 보고 후에는 그 터미널을 읽어 진행을 확인하지 않는다. 착수 직후 `전달 확인`만 예외다. 진행 감시는 이 스킬의 몫이 아니다. 사용자가 따로 물어보면 그때 읽는다.
 - 넘긴 작업의 커밋, 테스트, PR은 새 세션의 몫이다. 원래 세션에서 `chucoding:commit-pr`을 대신 돌리지 않는다.
-- 새 세션이 실패하거나 잘못 착수한 것을 사용자가 알려오면, 워크트리를 다시 만들지 말고 같은 터미널에 보정 지시를 보낸다.
+- 새 세션이 실패하거나 잘못 착수한 것을 사용자가 알려오면, 워크트리를 다시 만들지 말고 아래 `보정 지시 보내기`로 같은 에이전트에 보낸다.
+
+### 보정 지시 보내기
+
+이미 떠 있는 에이전트에는 `orca-cli`의 `Messaging agents`대로 `orchestration send`를 `--type handoff`로 보낸다. 일방향 메일이라 Task나 Run을 만들지 않으므로 감독이 아니다. 명령과 플래그는 `orca-cli`가 정본이라 여기에 옮겨 적지 않는다.
+
+- 받는 쪽: 터미널 에이전트는 `전달 확인`에서 쓴 handle이다. 착수 결과에 handle이 없었으면 `orca terminal list --worktree <워크트리 id> --json`에서 그 워크트리의 에이전트 터미널 handle을 찾는다. chat이면 `orca agent list --json`에서 그 워크트리 chat의 id를 찾아 `orca_session_id:<id>`로 보낸다.
+- 보낸 뒤 답을 기다리지 않는다.
+- 전송이 오류로 끝나거나 대상이 잠들어 있으면(`orca-cli`는 잠든 터미널 에이전트에는 보낼 수 없다고 한다) 다시 시도하지 않는다. 오류 원문을 보고하고, 사용자가 그 워크스페이스를 다시 연 뒤에 한 번만 보낸다.
 
 ## 7. 하지 않는 것
 
