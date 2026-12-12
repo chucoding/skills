@@ -1,6 +1,6 @@
 ---
 name: transcript-metrics
-description: Claude Code 대화 기록(`~/.claude/projects/**/*.jsonl`)으로 에이전트 행동 지표(영어 응답 비율, 도구 호출 수 등)를 재거나, 설정과 훅, 프롬프트 변경의 효과를 측정할 때 따르는 설계와 집계 규칙. 변경 적용 전에 정하는 측정 계획(지표, 기간, 두 비율 차이 검정으로 계산한 그룹당 표본 수, 표본 수로 정하는 종료 조건), 원인을 가려야 하는 변경의 세션 id A/B 배포, 모델별 집계와 `<synthetic>` 행과 하네스 턴 제외, 행 단위 데이터의 영구 보존과 측정 스크립트를 바꿨을 때의 재계산 확인, 과거 대화 재생의 한계와 파일럿 확인, 그래프와 핵심 한두 줄로 줄인 측정 결과 절을 포함한다. 설정, 훅, 프롬프트, `AGENTS.md`를 바꾸기 직전이나 사용자가 "효과 측정", "대화 기록으로 세어줘", "영어 응답 비율", "변경 전후 비교"를 요청할 때 사용한다. 고정 과제를 조건만 바꿔 돌리는 통제 실험은 `chucoding:agents-md-regress`가 맡고, 노션 보고서 형식은 `chucoding:notion`이 맡는다.
+description: Claude Code 대화 기록(`~/.claude/projects/**/*.jsonl`)으로 에이전트 행동 지표(영어 응답 비율, 도구 호출 수 등)를 재거나, 설정과 훅, 프롬프트 변경의 효과를 측정할 때 따르는 설계와 집계 규칙. 변경 적용 전에 정하는 측정 계획(지표, 기간, 두 비율 차이 검정으로 계산한 그룹당 표본 수, 표본 수로 정하는 종료 조건), 원인을 가려야 하는 변경의 세션 id A/B 배포, 모델별 집계와 `<synthetic>` 행과 하네스 턴 제외, 행 단위 데이터의 영구 보존과 측정 스크립트를 바꿨을 때의 재계산 확인, 과거 대화 재생의 한계와 파일럿 확인, 그래프와 핵심 한두 줄로 줄인 측정 결과 절, 스크래치패드 경로로 현재 세션 id를 읽고 transcript의 마지막 메인 스레드 입력 토큰으로 현재 컨텍스트 크기를 읽는 방법을 포함한다. 설정, 훅, 프롬프트, `AGENTS.md`를 바꾸기 직전이나 사용자가 "효과 측정", "대화 기록으로 세어줘", "영어 응답 비율", "변경 전후 비교"를 요청할 때 사용한다. 고정 과제를 조건만 바꿔 돌리는 통제 실험은 `chucoding:agents-md-regress`가 맡고, 노션 보고서 형식은 `chucoding:notion`이 맡는다.
 ---
 
 # 대화 기록 기반 측정
@@ -77,6 +77,41 @@ description: Claude Code 대화 기록(`~/.claude/projects/**/*.jsonl`)으로 �
 - 측정 결과 절에는 그래프와 핵심 한두 줄만 둔다. 측정 방식 검증, 대조군 계산, 재분석 같은 근거는 히스토리 문서나 부록으로 보낸다.
 - 오차 범위(신뢰구간)는 넣지 않는다. 보고서를 복잡하게 만든다. 1절의 표본 수 계산도 설계 단계에서만 쓰고 보고서에는 넣지 않는다.
 - 원인이 확정되지 않은 변화는 효과로 쓰지 않고 "확정하지 못함"을 한 구절로 남긴다.
+
+## 6. 현재 세션 id와 컨텍스트 크기
+
+`chucoding:commit-pr`의 `단계 전환 시 세션 분리`와 `chucoding:handoff`의 fork 명령 안내가 이 절을 따른다.
+
+### 현재 세션 id
+
+현재 세션 id는 시스템 프롬프트의 스크래치패드 경로에서만 읽는다. 경로 형태는 운영체제마다 다르므로 형태를 외우지 말고 UUID 구간을 세션 id로 읽는다.
+
+```
+macOS    /private/tmp/claude-501/<프로젝트슬러그>/<세션id>/scratchpad
+Windows  C:\Users\<사용자>\AppData\Local\Temp\claude\<프로젝트슬러그>\<세션id>\scratchpad
+```
+
+- 시스템 프롬프트에 스크래치패드 경로가 없으면 세션 id를 추정하지 않고 모른다고 본다.
+- `~/.claude/projects/<슬러그>/*.jsonl`을 수정 시각으로 골라 쓰지 않는다. 같은 저장소에 다른 세션이 함께 떠 있으면 최신 파일이 내 세션이 아니고, 잘못 고르면 남의 대화를 읽는다.
+
+### 현재 컨텍스트 크기
+
+transcript의 마지막 메인 스레드 assistant 메시지에 기록된 입력 토큰 합계(`input_tokens + cache_read_input_tokens + cache_creation_input_tokens`)를 현재 컨텍스트 크기로 본다. 출력 토큰은 넣지 않는다. 호출마다 다시 읽는 것이 입력 쪽이고, `chucoding:commit-pr`의 세션 분리 기준도 이 입력 크기와 비교하기 때문이다.
+
+```bash
+f=$(find ~/.claude/projects -name "<세션id>.jsonl" | head -1)
+jq -s -r '[.[] | select(.type=="assistant" and ((.isSidechain // false) | not))
+  | .message.usage | select(. != null)
+  | ([.iterations[]? | select(.type=="message")] | last) // .
+  | (.input_tokens // 0) + (.cache_read_input_tokens // 0) + (.cache_creation_input_tokens // 0)
+  | select(. > 0)] | last // empty' "$f"
+```
+
+- transcript는 슬러그를 계산하지 않고 세션 id 파일명으로 `~/.claude/projects` 전체에서 찾는다.
+- `isSidechain`이 참인 줄은 하위 에이전트의 호출이라 뺀다.
+- `usage.iterations`가 있으면 그 안의 마지막 `type: "message"` 항목을 쓴다. advisor처럼 한 메시지 안에서 다른 모델을 부른 호출은 최상위 `usage`가 여러 호출의 합이라 실제보다 크게 나온다.
+- 값은 마지막으로 끝난 호출 기준이다. 지금 턴에서 읽은 도구 결과만큼 실제 크기는 조금 더 크다.
+- 세션 id를 모르거나, transcript를 찾지 못하거나, `jq`가 없거나, 출력이 비었거나(입력 합계가 0보다 큰 메인 스레드 assistant 메시지가 하나도 없으면 아무것도 내지 않는다) 숫자가 아니면 크기를 짐작하지 않는다. 확인하지 못했다는 사실을 밝히고, 사용자에게 상태 표시줄이나 `/context`로 확인해 달라고 한다.
 
 ## 하지 않는 것
 
