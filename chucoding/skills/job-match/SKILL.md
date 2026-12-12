@@ -56,7 +56,7 @@ description: 스프린트마다 쌓인 작업을 채용 공고와 대조해 이�
 
 - 조사 파일은 원본이라 `$CAREER_WIKI_DIR/raw/job-research/`에, 채용매칭 파일은 조사 파일을 규칙으로 판정한 파생 문서라 `$CAREER_WIKI_DIR/matches/`에 둔다. 경로는 환경변수 `CAREER_WIKI_DIR`로 받고, 비어 있으면 추측하지 말고 사용자에게 묻는다. 이 스킬 옆 `docs/`에는 쓰지 않는다.
 - 조사 파일명은 `chucoding:sprint-retro`의 회고 파일과 같은 앞부분을 쓴다. 예: `26_4_#2 2026-10-19~2026-10-30 채용조사.json`. 채용매칭 파일명은 위키 링크 이름과 같은 `jobmatch-26-4-2.md`이고, frontmatter와 `index.md` 줄, 다시 판정할 때 통째로 바꾸는 규칙은 `references/job-market.md`의 `채용매칭 파일`을 따른다.
-- 위키는 비공개 저장소라 채용 파일도 커밋된다. 저장 전에 `chucoding:sprint-retro`의 `scripts/sensitive_check.py`로 두 파일을 검사해 0건을 확인한다. 지원 건 README의 재지원 제한 세 필드는 저장 전 질문의 답까지 반영한 뒤 이 저장 단계에서 쓰고, 값이 바뀌지 않은 README는 쓰지 않는다. 쓰기 전에 세 필드를 반영한 README 전체를 스크래치패드에 두고 같은 스크립트로 검사해, 0건일 때만 위키의 README에 쓴다. 0건이 아니면 그 README는 쓰지 않고 걸린 줄과 함께 보고한다. 이 스킬은 세 필드 밖을 고칠 수 없기 때문이다. `작업_키워드`의 근거 칸도 `sprint-retro/references/sensitive.md` 규칙을 따른다.
+- 위키는 비공개 저장소라 채용 파일도 커밋된다. 저장 전에 `chucoding:sprint-retro`의 `scripts/sensitive_check.py`로 두 파일을 검사해 0건을 확인한다. 지원 건 README의 재지원 제한 세 필드는 저장 전 질문의 답까지 반영한 뒤 이 저장 단계에서 쓰고, 값이 바뀌지 않은 README는 쓰지 않는다(따옴표 없이 쓴 `reapply_source`를 작은따옴표로 감싸는 경우는 예외로, `references/job-market.md`의 `재지원 제한`을 따른다). 쓰기 전에 세 필드를 반영한 README 전체를 스크래치패드에 두고 같은 스크립트로 검사해, 0건일 때만 위키의 README에 쓴다. 0건이 아니면 그 README는 쓰지 않고 걸린 줄과 함께 보고한다. 이 스킬은 세 필드 밖을 고칠 수 없기 때문이다. `작업_키워드`의 근거 칸도 `sprint-retro/references/sensitive.md` 규칙을 따른다.
 - 채용 조사 파일은 다음 스프린트 매칭의 재료다. 공고와 함께 이번 작업 키워드가 들어 있어 지우면 이전 공고와 이전 작업의 대조가 모두 끊긴다.
 
 ## 6. 보고
