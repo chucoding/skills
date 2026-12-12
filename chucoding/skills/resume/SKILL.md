@@ -118,7 +118,7 @@ description: 채용 공고에 맞춰 이력서와 포트폴리오를 쓰고 다�
 
 ## 8. 초안 문서와 PDF 반영
 
-- 지원 건마다 원본 폴더 `$CAREER_WIKI_DIR/applications/<회사>-<YYYYMM>/` 안에 `지원서 초안.md`를 하나 두고 회차가 바뀌면 그 파일을 고친다. 진행 단계와 면접 복기는 같은 폴더의 `README.md`(위키 `_templates/application.md` 형식, 없으면 그 템플릿으로 만든다)에 남긴다. 불합격으로 끝나면 `metadata.status`를 `불합격`으로 바꾸고 `## 진행` 표에 불합격 행을 날짜와 함께 남긴다. `chucoding:job-match`가 그 날짜로 재지원 제한 기간을 계산하고 frontmatter `reapply_after`, `reapply_scope`, `reapply_source`를 쓰므로, 이 세 필드는 고치거나 지우지 않는다.
+- 지원 건마다 원본 폴더 `$CAREER_WIKI_DIR/applications/<회사>-<YYYYMM>/` 안에 `지원서 초안.md`를 하나 두고 회차가 바뀌면 그 파일을 고친다. 진행 단계와 면접 복기는 같은 폴더의 `README.md`(위키 `_templates/application.md` 형식, 없으면 그 템플릿으로 만든다)에 남긴다. 불합격으로 끝나면 `metadata.status`를 `불합격`으로 바꾸고 `## 진행` 표에 불합격 행을 날짜와 함께 남긴다. `chucoding:job-match`가 그 날짜로 재지원 제한 기간을 계산하고 frontmatter `metadata.reapply_after`, `metadata.reapply_scope`, `metadata.reapply_source`를 쓰므로, 이 세 필드는 고치거나 지우지 않는다.
 - `README.md`의 `이번 지원의 소개`에는 템플릿 칸대로 제출 PDF에 찍힌 한 줄 소개와, 내세운 강점(강점 후보 이름과 근거 성과 링크)을 남긴다. 정본은 PDF이고 README는 기록이다. PDF를 다시 뽑을 때마다 함께 고친다.
 - 공고가 `chucoding:job-match` 채용매칭 파일에 있으면 `README.md`를 만들 때 매칭 판정을 옮긴다. frontmatter `metadata.fit_grade`에 등급(`A`, `B`, `C`)을, `metadata.fit_source`에 그 채용매칭 파일 링크 이름(`chucoding:job-match`의 `탈락 회고`가 정한 형식, 예: `jobmatch-26-4-5`)을 적고, 본문 `## 매칭 판정`에 그 공고의 자격요건 판정 표(원문, 판정, 근거)를 그대로 옮긴다. A 공고는 4절에, B와 C 공고는 7절에 표가 있다. 템플릿에 이 칸이 없으면 템플릿 밖에 더한다. 서류에서 떨어졌을 때 job-match의 `탈락 회고`가 이 기록으로 판정을 되돌아보기 때문이다. 채용매칭 파일에 없는 공고면 비워 둔다.
 - 초안 문서는 이 스킬이 있는 공개 저장소에 두지 않는다. 위키에 커밋하는 파일은 `chucoding:sprint-retro`의 `scripts/sensitive_check.py`를 통과해야 한다.
