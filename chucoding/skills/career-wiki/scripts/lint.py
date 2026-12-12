@@ -15,7 +15,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-DERIVED = ["achievements", "stories", "decisions", "skills", "companies"]
+DERIVED = ["achievements", "stories", "decisions", "skills", "companies", "matches"]
 LINK = re.compile(r"\[\[([^\]|#]+)(?:[|#][^\]]*)?\]\]")
 STALE_DAYS = 60
 SENSITIVE = Path.home() / ".claude/skills/chucoding/skills/sprint-retro/scripts/sensitive_check.py"
@@ -38,11 +38,12 @@ def frontmatter(text):
 def resolve(wiki, target):
     """[[링크]] 대상이 실제 파일이나 폴더로 존재하는지 판정"""
     target = target.strip()
-    m = re.fullmatch(r"(retro|jobmatch)-(\d+)-(\d+)-(\d+)", target)
+    # 회고는 raw 원본이라 스킬이 정한 파일명을 링크 이름으로 줄여 씀
+    # 채용매칭(jobmatch-*)은 matches/ 파생 문서라 아래 DERIVED 조회로 찾음
+    m = re.fullmatch(r"retro-(\d+)-(\d+)-(\d+)", target)
     if m:
-        kind, a, b, c = m.groups()
-        folder, suffix = ("raw/retros", ".md") if kind == "retro" else ("raw/job-research", "채용매칭.md")
-        return any(p.name.endswith(suffix) for p in (wiki / folder).glob(f"{a}_{b}_#{c} *"))
+        a, b, c = m.groups()
+        return any(p.name.endswith(".md") for p in (wiki / "raw/retros").glob(f"{a}_{b}_#{c} *"))
     if (wiki / target).exists() or (wiki / f"{target}.md").exists():
         return True
     return any((wiki / d / f"{target}.md").exists() for d in DERIVED)

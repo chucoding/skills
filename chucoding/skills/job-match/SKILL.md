@@ -22,7 +22,7 @@ description: 스프린트마다 쌓인 작업을 채용 공고와 대조해 이�
 ## 0. 이 스킬은 읽기만 한다
 
 - Jira 티켓과 채용 플랫폼에 아무것도 쓰지 않는다. 개선 티켓도 직접 만들지 않는다. 지원서를 제출하거나 공고에 반응하지 않는다.
-- 결과는 커리어 위키 `$CAREER_WIKI_DIR/raw/job-research/`에만 쓴다(`5. 저장`). 연차와 자격요건 판정에 쓰는 `profile.md`, 탈락 회고에 쓰는 `applications/*/README.md`는 읽기만 한다.
+- 결과는 커리어 위키의 조사 파일(`raw/job-research/`), 채용매칭 파일(`matches/`), 그 파일의 `index.md` 한 줄에만 쓴다(`5. 저장`). 연차와 자격요건 판정에 쓰는 `profile.md`, 탈락 회고에 쓰는 `applications/*/README.md`는 읽기만 한다.
 - 개선 티켓은 초안만 채용매칭 파일과 보고에 붙인다. 사용자가 고른 초안은 이 스킬이 아니라 `chucoding:jira`가 그 규칙으로 만든다.
 
 ## 1. 대상 스프린트와 팩
@@ -54,8 +54,8 @@ description: 스프린트마다 쌓인 작업을 채용 공고와 대조해 이�
 
 ## 5. 저장
 
-- 위치는 `$CAREER_WIKI_DIR/raw/job-research/`다. 경로는 환경변수 `CAREER_WIKI_DIR`로 받고, 비어 있으면 추측하지 말고 사용자에게 묻는다. 이 스킬 옆 `docs/`에는 쓰지 않는다.
-- 파일명은 `chucoding:sprint-retro`의 회고 파일과 같은 앞부분을 쓴다. 예: `26_4_#2 2026-10-19~2026-10-30 채용조사.json`, `26_4_#2 2026-10-19~2026-10-30 채용매칭.md`
+- 조사 파일은 원본이라 `$CAREER_WIKI_DIR/raw/job-research/`에, 채용매칭 파일은 조사 파일을 규칙으로 판정한 파생 문서라 `$CAREER_WIKI_DIR/matches/`에 둔다. 경로는 환경변수 `CAREER_WIKI_DIR`로 받고, 비어 있으면 추측하지 말고 사용자에게 묻는다. 이 스킬 옆 `docs/`에는 쓰지 않는다.
+- 조사 파일명은 `chucoding:sprint-retro`의 회고 파일과 같은 앞부분을 쓴다. 예: `26_4_#2 2026-10-19~2026-10-30 채용조사.json`. 채용매칭 파일명은 위키 링크 이름과 같은 `jobmatch-26-4-2.md`이고, frontmatter와 `index.md` 줄, 다시 판정할 때 통째로 바꾸는 규칙은 `references/job-market.md`의 `채용매칭 파일`을 따른다.
 - 위키는 비공개 저장소라 채용 파일도 커밋된다. 저장 전에 `chucoding:sprint-retro`의 `scripts/sensitive_check.py`로 두 파일을 검사해 0건을 확인한다. `작업_키워드`의 근거 칸도 `sprint-retro/references/sensitive.md` 규칙을 따른다.
 - 채용 조사 파일은 다음 스프린트 매칭의 재료다. 공고와 함께 이번 작업 키워드가 들어 있어 지우면 이전 공고와 이전 작업의 대조가 모두 끊긴다.
 

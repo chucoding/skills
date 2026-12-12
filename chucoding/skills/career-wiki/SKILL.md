@@ -17,7 +17,7 @@ description: 개인 커리어 위키(비공개 GitHub 저장소, 경로는 환�
 
 ## 1. 반영
 
-입력은 새 회고 `raw/retros/<스프린트> *.md`와 같은 스프린트의 `raw/job-research/<스프린트> * 채용매칭.md`다.
+입력은 새 회고 `raw/retros/<스프린트> *.md`와 같은 스프린트의 채용매칭 파일 `matches/jobmatch-<꼬리>.md`(`chucoding:job-match`의 `채용매칭 파일`)다.
 
 ### 1.1 성과
 
