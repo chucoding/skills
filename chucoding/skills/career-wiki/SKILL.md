@@ -72,5 +72,6 @@ python3 ~/.claude/skills/chucoding/skills/career-wiki/scripts/lint.py
 분기에 한 번, 또는 사용자가 이직 준비를 시작한다고 하면 한다.
 
 - `profile.md`의 강점 후보를 최근 성과 기준으로 다시 보고, 뺀 후보는 `was ... until <날짜>`로 남긴다. 한 줄 소개는 공고마다 달라 `profile.md`에 쓰지 않는다. 지원할 때 `chucoding:resume`이 강점 후보에서 골라 `applications/<회사>-<YYYYMM>/README.md`의 `이번 지원의 소개`에 쓴다.
+- `profile.md`의 `## 경력` 표는 분기 정리에서 손대지 않는다. 사용자 진술이나 고용보험 이력으로만 고친다. `chucoding:job-match`의 연차 판정과 `chucoding:resume`의 경력 연수가 이 표를 정본으로 읽기 때문이다.
 - 쌓인 `스토리 후보`를 보여 주고 사용자가 고른 것을 스토리로 쓴다. 스토리마다 질문 유형 태그를 달아 유형마다 스토리가 하나 이상 있는지 본다. 빈 유형을 보고한다.
 - `skills/`에서 `can_answer_5min: 확인 필요`인 기술을 모아 사용자에게 묻는다.
