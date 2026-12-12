@@ -101,4 +101,4 @@ python3 ~/.claude/skills/chucoding/skills/sprint-retro/scripts/sprint_pack.py --
 - `chucoding:job-match`의 보고(이력서 기술 순위, 지원 추천 기업)를 그 스킬의 `6. 보고`대로 이어서 전달한다.
 - 핵심 성과 제목을 한 줄씩 채팅으로 보고한다.
 - 확인하지 못한 것을 따로 밝힌다. 예: 특정 저장소 PR 조회 실패, 근거를 못 찾아 `근거 부족`으로 남긴 작업, 측정값이 없어 핵심 성과에서 뺀 큰 작업.
-- 회고 문서는 저장소 밖 파일이라 vitest·E2E·커밋 제안 대상이 아니다. 저장소의 문서를 함께 고쳤다면 그때만 커밋을 묻는다.
+- 회고 문서는 실행 동작이 없어 vitest·E2E 대상이 아니다. 커리어 위키에 회고와 반영 결과를 커밋할지는 `chucoding:career-wiki`의 `4. 커밋`대로 묻는다.

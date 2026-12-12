@@ -29,7 +29,7 @@ def frontmatter(text):
     block = m.group(1)
 
     def get(key):
-        km = re.search(rf"^\s*{key}:\s*(.+)$", block, re.M)
+        km = re.search(rf"^[ \t]*{key}:[ \t]*(.+)$", block, re.M)
         return km.group(1).strip().strip("\"'") if km else ""
 
     return {"name": get("name"), "description": get("description"), "last_checked": get("last_checked")}
@@ -66,8 +66,10 @@ def result_rows_missing_source(text):
 
 
 def main():
-    wiki = Path(sys.argv[1] if len(sys.argv) > 1 else os.environ.get("CAREER_WIKI_DIR", "")).expanduser()
-    if not wiki or not (wiki / "AGENTS.md").exists():
+    raw = sys.argv[1] if len(sys.argv) > 1 else os.environ.get("CAREER_WIKI_DIR", "")
+    # 빈 값을 Path 로 바꾸면 현재 디렉터리가 되어 다른 저장소를 위키로 점검함
+    wiki = Path(raw).expanduser() if raw.strip() else None
+    if wiki is None or not (wiki / "AGENTS.md").exists():
         print("위키 경로를 찾지 못함. 인자나 CAREER_WIKI_DIR 를 확인", file=sys.stderr)
         return 2
 
@@ -118,6 +120,10 @@ def main():
         env = dict(os.environ, CAREER_WIKI_DIR=str(wiki))
         out = subprocess.run([sys.executable, str(SENSITIVE), *files], capture_output=True, text=True, env=env)
         errors += [f"민감 자료 {line}" for line in out.stdout.splitlines() if line.strip()]
+        # 0(통과)과 1(걸림) 밖이면 점검 자체가 실패한 것이라 통과로 보지 않음
+        # 1인데 걸린 줄이 없으면 예외로 죽은 것(트레이스백도 종료 코드 1)
+        if out.returncode not in (0, 1) or (out.returncode == 1 and not out.stdout.strip()):
+            errors.append(f"민감 자료 점검 실패(종료 코드 {out.returncode}): {out.stderr.strip()[:200]}")
     else:
         errors.append(f"{SENSITIVE} 가 없어 민감 자료 점검을 못 함")
 
