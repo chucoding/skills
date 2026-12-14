@@ -80,7 +80,7 @@ description: Claude Code 대화 기록(`~/.claude/projects/**/*.jsonl`)으로 �
 
 ## 6. 현재 세션 id와 컨텍스트 크기
 
-`chucoding:commit-pr`의 `단계 전환 시 세션 분리`와 `chucoding:handoff`의 fork 명령 안내가 이 절을 따른다.
+`chucoding:handoff`의 fork 명령 안내가 이 절을 따른다.
 
 ### 현재 세션 id
 
@@ -96,7 +96,7 @@ Windows  C:\Users\<사용자>\AppData\Local\Temp\claude\<프로젝트슬러그>\
 
 ### 현재 컨텍스트 크기
 
-transcript의 마지막 메인 스레드 assistant 메시지에 기록된 입력 토큰 합계(`input_tokens + cache_read_input_tokens + cache_creation_input_tokens`)를 현재 컨텍스트 크기로 본다. 출력 토큰은 넣지 않는다. 호출마다 다시 읽는 것이 입력 쪽이고, `chucoding:commit-pr`의 세션 분리 기준도 이 입력 크기와 비교하기 때문이다.
+transcript의 마지막 메인 스레드 assistant 메시지에 기록된 입력 토큰 합계(`input_tokens + cache_read_input_tokens + cache_creation_input_tokens`)를 현재 컨텍스트 크기로 본다. 출력 토큰은 넣지 않는다. 호출마다 다시 읽는 것이 입력 쪽이기 때문이다.
 
 ```bash
 f=$(find ~/.claude/projects -name "<세션id>.jsonl" | head -1)
